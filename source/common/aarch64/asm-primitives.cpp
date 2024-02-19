@@ -1084,6 +1084,7 @@ void setupNeonPrimitives(EncoderPrimitives &p)
 #if defined(HAVE_SVE2) || defined(HAVE_SVE)
 void setupSvePrimitives(EncoderPrimitives &p)
 {
+    setupNeonPrimitives(p);
     setupIntrinsicPrimitives_sve(p);
     return;
     // When these primitives will use SVE/SVE2 instructions set,
