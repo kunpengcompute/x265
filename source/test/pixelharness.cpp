@@ -1558,6 +1558,44 @@ bool PixelHarness::check_planecopy_sp(planecopy_sp_t ref, planecopy_sp_t opt)
     return true;
 }
 
+bool PixelHarness::check_planecopy_pp(planecopy_pp_t ref, planecopy_pp_t opt)
+{
+    ALIGN_VAR_16(pixel, ref_dest[64 * 64]);
+    ALIGN_VAR_16(pixel, opt_dest[64 * 64]);
+
+    memset(ref_dest, 0xCD, sizeof(ref_dest));
+    memset(opt_dest, 0xCD, sizeof(opt_dest));
+    int width = 32 + (rand() % 32);
+    int height = 32 + (rand() % 32);
+    intptr_t srcStride = 64;
+    intptr_t dstStride = width;
+    int j = 0;
+
+    for (int i = 0; i < ITERS; i++) {
+        int index = i % TEST_CASES;
+
+        checked(opt, pixel_test_buff[index] + j, srcStride, opt_dest, dstStride, width, height, (int)SHIFT_TO_BITPLANE);
+        ref(pixel_test_buff[index] + j, srcStride, ref_dest, dstStride, width, height, (int)SHIFT_TO_BITPLANE);
+
+        if (memcmp(ref_dest, opt_dest, dstStride * height * sizeof(pixel))) {
+            memcpy(opt_dest, ref_dest, sizeof(ref_dest));
+            opt(pixel_test_buff[index] + j, srcStride, opt_dest, dstStride, width, height, (int)SHIFT_TO_BITPLANE);
+            return false;
+        }
+
+        // check tail memory area
+        for (int x = width; x < dstStride; x++) {
+            if (opt_dest[(height - 1 * dstStride) + x] != 0xCD)
+                return false;
+        }
+
+        reportfail();
+        j += INCR;
+    }
+
+    return true;
+}
+
 bool PixelHarness::check_planecopy_cp(planecopy_cp_t ref, planecopy_cp_t opt)
 {
     ALIGN_VAR_16(pixel, ref_dest[64 * 64 * 2]);
@@ -2346,6 +2384,47 @@ bool PixelHarness::check_normFact(normFactor_t ref, normFactor_t opt, int block)
     return true;
 }
 
+bool PixelHarness::check_planeClipAndMax(planeClipAndMax_t ref, planeClipAndMax_t opt)
+{
+    uint64_t ref_outsum = 0;
+    uint64_t opt_outsum = 1;
+    pixel ref_maxLumaLevel = 0;
+    pixel opt_maxLumaLevel = 1;
+
+    for (int i = 0; i < ITERS; i++) {
+        int width = 1 + rand() % 64;
+        int height = 1 + rand() % 64;
+        intptr_t stride = width;
+        pixel minPix = rand() % ((1 << X265_DEPTH) - 1);
+        pixel maxPix = rand() % ((1 << X265_DEPTH) - 1);
+        if (maxPix < minPix) {
+            int temp = maxPix;
+            maxPix = minPix;
+            minPix = temp;
+        }
+
+        int index = i % TEST_CASES;
+        pixel ref_buffer[BUFFSIZE];
+        pixel opt_buffer[BUFFSIZE];
+
+        memcpy(ref_buffer, pixel_test_buff[index], BUFFSIZE * sizeof(pixel));
+        memcpy(opt_buffer, pixel_test_buff[index], BUFFSIZE * sizeof(pixel));
+
+        ref_maxLumaLevel = ref(ref_buffer, stride, width, height, &ref_outsum, minPix, maxPix);
+        opt_maxLumaLevel = opt(opt_buffer, stride, width, height, &opt_outsum, minPix, maxPix);
+
+        if (memcmp(ref_buffer, opt_buffer, sizeof(pixel) * BUFFSIZE)) {
+            return false;
+        }
+
+        if ((ref_outsum != opt_outsum) || (ref_maxLumaLevel != opt_maxLumaLevel)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool PixelHarness::testPU(int part, const EncoderPrimitives& ref, const EncoderPrimitives& opt)
 {
     if (opt.pu[part].satd)
@@ -3011,6 +3090,13 @@ bool PixelHarness::testCorrectness(const EncoderPrimitives& ref, const EncoderPr
         }
     }
 
+    if (opt.planecopy_pp_shr) {
+        if (!check_planecopy_pp(ref.planecopy_pp_shr, opt.planecopy_pp_shr)) {
+            printf("planecopy_pp failed\n");
+            return false;
+        }
+    }
+
     if (opt.planecopy_cp)
     {
         if (!check_planecopy_cp(ref.planecopy_cp, opt.planecopy_cp))
@@ -3197,6 +3283,13 @@ bool PixelHarness::testCorrectness(const EncoderPrimitives& ref, const EncoderPr
                 printf("\nnormFact[%dx%d] failed!\n", 4 << i, 4 << i);
                 return false;
             }
+        }
+    }
+
+    if (opt.planeClipAndMax) {
+        if (!check_planeClipAndMax(ref.planeClipAndMax, opt.planeClipAndMax)) {
+            printf("planeClipAndMax failed!\n");
+            return false;
         }
     }
 
@@ -3857,5 +3950,14 @@ void PixelHarness::measureSpeed(const EncoderPrimitives& ref, const EncoderPrimi
             printf("normFact[%dx%d]", blockSize, blockSize);
             REPORT_SPEEDUP(opt.cu[i].normFact, ref.cu[i].normFact, pixel_test_buff[0], blockSize, shift, &dst);
         }
+    }
+
+    if (opt.planeClipAndMax) {
+        HEADER0("planeClipAndMax");
+        pixel minPix = 0 + ((1 << X265_DEPTH) - 1) / 4;
+        pixel maxPix = 0 + ((1 << X265_DEPTH) - 1) / 4 * 3;
+        uint64_t opt_outsum = 0;
+        REPORT_SPEEDUP(opt.planeClipAndMax, ref.planeClipAndMax, pixel_test_buff[0], 64, 64, 64, &opt_outsum, minPix,
+            maxPix);
     }
 }

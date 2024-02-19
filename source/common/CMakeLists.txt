@@ -118,6 +118,11 @@ if(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
     foreach(SRC ${C_SRCS})
         set(ASM_PRIMITIVES ${ASM_PRIMITIVES} aarch64/${SRC})
     endforeach()
+
+    aux_source_directory(aarch64/sve SVE_SRCS)
+    set_source_files_properties(${SVE_SRCS} PROPERTIES COMPILE_FLAGS "${CMAKE_CXX_FLAGS} -march=armv8.2-a+sve")
+    list(APPEND ASM_PRIMITIVES ${SVE_SRCS})
+
     source_group(Assembly FILES ${ASM_PRIMITIVES})
 endif(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
 

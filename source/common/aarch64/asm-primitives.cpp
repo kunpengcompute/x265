@@ -689,6 +689,7 @@ extern "C" {
 #include "dct-prim.h"
 #include "loopfilter-prim.h"
 #include "intrapred-prim.h"
+#include "sve/sve-primitives.h"
 
 namespace X265_NS
 {
@@ -1083,6 +1084,8 @@ void setupNeonPrimitives(EncoderPrimitives &p)
 #if defined(HAVE_SVE2) || defined(HAVE_SVE)
 void setupSvePrimitives(EncoderPrimitives &p)
 {
+    setupIntrinsicPrimitives_sve(p);
+    return;
     // When these primitives will use SVE/SVE2 instructions set,
     // change the following definitions to point to the SVE/SVE2 implementation
     setupPixelPrimitives_neon(p);

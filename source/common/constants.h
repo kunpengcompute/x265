@@ -60,6 +60,14 @@ extern const int16_t g_t4[4][4];
 extern const int16_t g_t8[8][8];
 extern const int16_t g_t16[16][16];
 extern const int16_t g_t32[32][32];
+extern const int32_t g_t32_O[16][16];
+extern const int32_t g_t32_EO[8][8];
+extern const int32_t g_t32_EEO[4][4];
+extern const int32_t g_t32_EEEO[4][2];
+extern const int16_t g_dct4_coef_x4[64];
+extern const int16_t g_dst4_coef_x4[64];
+extern const int16_t g_idct4_coef[16];
+extern const int16_t g_idst4_coef[16];
 
 // Subpel interpolation defines and constants
 
