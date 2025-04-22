@@ -689,6 +689,7 @@ extern "C" {
 #include "dct-prim.h"
 #include "loopfilter-prim.h"
 #include "intrapred-prim.h"
+#include "sao-prim.h"
 #include "sve/sve-primitives.h"
 
 namespace X265_NS
@@ -714,6 +715,7 @@ void setupNeonPrimitives(EncoderPrimitives &p)
     setupDCTPrimitives_neon(p);
     setupLoopFilterPrimitives_neon(p);
     setupIntraPrimitives_neon(p);
+    setupSaoPrimitives_neon(p);
 
     ALL_CHROMA_420_PU(p2s[NONALIGNED], filterPixelToShort, neon);
     ALL_CHROMA_422_PU(p2s[ALIGNED], filterPixelToShort, neon);
