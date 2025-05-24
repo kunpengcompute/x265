@@ -37,7 +37,50 @@ static void transpose_4x4x16(int16x4_t &x0, int16x4_t &x1, int16x4_t &x2, int16x
     x3 = vtrn2_s16(s2, s3);
 }
 
+static inline void transpose_4x4_s16(int16x4_t &s0, int16x4_t &s1, int16x4_t &s2, int16x4_t &s3)
+{
+    int16x8_t s0q = vcombine_s16(s0, vdup_n_s16(0));
+    int16x8_t s1q = vcombine_s16(s1, vdup_n_s16(0));
+    int16x8_t s2q = vcombine_s16(s2, vdup_n_s16(0));
+    int16x8_t s3q = vcombine_s16(s3, vdup_n_s16(0));
 
+    int16x8_t s02 = vzip1q_s16(s0q, s2q);
+    int16x8_t s13 = vzip1q_s16(s1q, s3q);
+
+    int16x8x2_t s0123 = vzipq_s16(s02, s13);
+
+    s0 = vget_low_s16(s0123.val[0]);
+    s1 = vget_high_s16(s0123.val[0]);
+    s2 = vget_low_s16(s0123.val[1]);
+    s3 = vget_high_s16(s0123.val[1]);
+}
+
+static inline void transpose_4x8_s16(int16x4_t s0, int16x4_t s1, int16x4_t s2, int16x4_t s3, int16x4_t s4, int16x4_t s5,
+                                     int16x4_t s6, int16x4_t s7, int16x8_t &d0, int16x8_t &d1, int16x8_t &d2,
+                                     int16x8_t &d3)
+{
+    int16x8_t s0q = vcombine_s16(s0, vdup_n_s16(0));
+    int16x8_t s1q = vcombine_s16(s1, vdup_n_s16(0));
+    int16x8_t s2q = vcombine_s16(s2, vdup_n_s16(0));
+    int16x8_t s3q = vcombine_s16(s3, vdup_n_s16(0));
+    int16x8_t s4q = vcombine_s16(s4, vdup_n_s16(0));
+    int16x8_t s5q = vcombine_s16(s5, vdup_n_s16(0));
+    int16x8_t s6q = vcombine_s16(s6, vdup_n_s16(0));
+    int16x8_t s7q = vcombine_s16(s7, vdup_n_s16(0));
+
+    int16x8_t s04 = vzip1q_s16(s0q, s4q);
+    int16x8_t s15 = vzip1q_s16(s1q, s5q);
+    int16x8_t s26 = vzip1q_s16(s2q, s6q);
+    int16x8_t s37 = vzip1q_s16(s3q, s7q);
+
+    int16x8x2_t s0246 = vzipq_s16(s04, s26);
+    int16x8x2_t s1357 = vzipq_s16(s15, s37);
+
+    d0 = vzip1q_s16(s0246.val[0], s1357.val[0]);
+    d1 = vzip2q_s16(s0246.val[0], s1357.val[0]);
+    d2 = vzip1q_s16(s0246.val[1], s1357.val[1]);
+    d3 = vzip2q_s16(s0246.val[1], s1357.val[1]);
+}
 
 static int scanPosLast_opt(const uint16_t *scan, const coeff_t *coeff, uint16_t *coeffSign, uint16_t *coeffFlag,
                            uint8_t *coeffNum, int numSig, const uint16_t * /*scanCG4x4*/, const int /*trSize*/)
@@ -1699,30 +1742,30 @@ void idct8_neon(const int16_t *src, int16_t *dst, intptr_t dstStride)
  
     ALIGN_VAR_32(int16_t, coef[8 * 8]);
  
-    partialButterflyInverse8_neon<shift_pass1>(src, coef, 8);
+    partialButterflyInverse8_neon<shift_pass1>(src, coef, (intptr_t)8);
     partialButterflyInverse8_neon<shift_pass2>(coef, dst, dstStride);
 }
 
 static void idct16_neon(const int16_t *src, int16_t *dst, intptr_t dstStride)
 {
-    onst int shift_pass1 = 7;
+    const int shift_pass1 = 7;
     const int shift_pass2 = 12 - (X265_DEPTH - 8);
  
     ALIGN_VAR_32(int16_t, coef[16 * 16]);
  
-    partialButterflyInverse16_neon<shift_pass1>(src, coef, 16);
+    partialButterflyInverse16_neon<shift_pass1>(src, coef, (intptr_t)16);
     partialButterflyInverse16_neon<shift_pass2>(coef, dst, dstStride);
 }
 
 static void idct32_neon(const int16_t *src, int16_t *dst, intptr_t dstStride)
 {
-    cconst int shift_pass1 = 7;
+    const int shift_pass1 = 7;
     const int shift_pass2 = 12 - (X265_DEPTH - 8);
 
     ALIGN_VAR_32(int16_t, coef[32 * 32]);
     ALIGN_VAR_32(int16_t, block[32 * 32]);
 
-    partialButterflyInverse32_neon<shift_pass1>(src, coef, 32);
+    partialButterflyInverse32_neon<shift_pass1>(src, coef, (intptr_t)32);
     partialButterflyInverse32_neon<shift_pass2>(coef, dst, dstStride);
 }
 
