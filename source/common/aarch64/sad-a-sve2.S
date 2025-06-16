@@ -1,7 +1,8 @@
 /*****************************************************************************
- * Copyright (C) 2022-2023 MulticoreWare, Inc
+ * Copyright (C) 2022-2024 MulticoreWare, Inc
  *
  * Authors: David Chen <david.chen@myais.com.cn>
+            Hari Limaye <hari.limaye@arm.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -186,7 +187,7 @@ function PFX(pixel_sad_\w\()x\h\()_sve2)
     bgt             .vl_gt_16_pixel_sad_\w\()x\h
     SAD_START_\w uabdl
     SAD_\w \h
-.if \w > 4
+.if \w > 8
     add             v16.8h, v16.8h, v17.8h
 .endif
     uaddlv          s0, v16.8h
@@ -196,7 +197,7 @@ function PFX(pixel_sad_\w\()x\h\()_sve2)
 .if \w == 4 || \w == 8 || \w == 12
     SAD_START_\w uabdl
     SAD_\w \h
-.if \w > 4
+.if \w > 8
     add             v16.8h, v16.8h, v17.8h
 .endif
     uaddlv          s0, v16.8h
@@ -208,7 +209,7 @@ function PFX(pixel_sad_\w\()x\h\()_sve2)
 endfunc
 .endm
 
-// Loop unrolled 4.
+// Loop unrolled to process 4 rows per iteration.
 .macro SAD_FUNC_LOOP_SVE2 w, h
 function PFX(pixel_sad_\w\()x\h\()_sve2)
     rdvl            x9, #1
@@ -216,13 +217,13 @@ function PFX(pixel_sad_\w\()x\h\()_sve2)
     bgt             .vl_gt_16_pixel_sad_loop_\w\()x\h
     SAD_START_\w
 
-    mov             w9, #\h/8
-.loop_sve2_\w\()x\h:
+    mov             w9, #\h/4
+.Loop_sve2_\w\()x\h:
     sub             w9, w9, #1
-.rept 4
+.rept 2
     SAD_\w
 .endr
-    cbnz            w9, .loop_sve2_\w\()x\h
+    cbnz            w9, .Loop_sve2_\w\()x\h
 
     SAD_END_\w
 
@@ -231,12 +232,12 @@ function PFX(pixel_sad_\w\()x\h\()_sve2)
     SAD_START_\w
 
     mov             w9, #\h/8
-.loop_sve2_loop_\w\()x\h:
+.Loop_sve2_loop_\w\()x\h:
     sub             w9, w9, #1
 .rept 4
     SAD_\w
 .endr
-    cbnz            w9, .loop_sve2_loop_\w\()x\h
+    cbnz            w9, .Loop_sve2_loop_\w\()x\h
 
     SAD_END_\w
 .else
@@ -252,13 +253,13 @@ SAD_FUNC_SVE2  8,  4
 SAD_FUNC_SVE2  8,  8
 SAD_FUNC_SVE2  8,  16
 SAD_FUNC_SVE2  8,  32
-SAD_FUNC_SVE2  16, 4
-SAD_FUNC_SVE2  16, 8
-SAD_FUNC_SVE2  16, 12
-SAD_FUNC_SVE2  16, 16
-SAD_FUNC_SVE2  16, 32
-SAD_FUNC_SVE2  16, 64
 
+SAD_FUNC_LOOP_SVE2  16, 4
+SAD_FUNC_LOOP_SVE2  16, 8
+SAD_FUNC_LOOP_SVE2  16, 12
+SAD_FUNC_LOOP_SVE2  16, 16
+SAD_FUNC_LOOP_SVE2  16, 32
+SAD_FUNC_LOOP_SVE2  16, 64
 SAD_FUNC_LOOP_SVE2  32, 8
 SAD_FUNC_LOOP_SVE2  32, 16
 SAD_FUNC_LOOP_SVE2  32, 24
@@ -402,7 +403,7 @@ function PFX(sad_x\x\()_\w\()x\h\()_sve2)
     bgt             .vl_gt_16_sad_x_loop_\x\()_\w\()x\h
     SAD_X_START_\w \x
     mov             w12, #\h/4
-.loop_sad_sve2_x\x\()_\w\()x\h:
+.Loop_sad_sve2_x\x\()_\w\()x\h:
     sub             w12, w12, #1
  .rept 4
   .if \w == 24
@@ -422,7 +423,7 @@ function PFX(sad_x\x\()_\w\()x\h\()_sve2)
     SAD_X_\w x4, v19, v23
   .endif
  .endr
-    cbnz            w12, .loop_sad_sve2_x\x\()_\w\()x\h
+    cbnz            w12, .Loop_sad_sve2_x\x\()_\w\()x\h
     SAD_X_END_\w \x
 .vl_gt_16_sad_x_loop_\x\()_\w\()x\h\():
 .if \w == 24 || \w == 32
@@ -431,7 +432,7 @@ function PFX(sad_x\x\()_\w\()x\h\()_sve2)
 .else
     SAD_X_START_\w \x
     mov             w12, #\h/4
-.loop_sad_sve2_gt_16_x\x\()_\w\()x\h:
+.Loop_sad_sve2_gt_16_x\x\()_\w\()x\h:
     sub             w12, w12, #1
  .rept 4
   .if \w == 24
@@ -451,7 +452,7 @@ function PFX(sad_x\x\()_\w\()x\h\()_sve2)
     SAD_X_\w x4, v19, v23
   .endif
  .endr
-    cbnz            w12, .loop_sad_sve2_gt_16_x\x\()_\w\()x\h
+    cbnz            w12, .Loop_sad_sve2_gt_16_x\x\()_\w\()x\h
     SAD_X_END_\w \x
 .endif
 endfunc
