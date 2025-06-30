@@ -159,7 +159,7 @@ int main(int argc, char *argv[])
 
     struct test_arch_t
     {
-        char name[12];
+        char name[13];
         int flag;
     } test_arch[] =
     {
@@ -169,6 +169,7 @@ int main(int argc, char *argv[])
         { "FastNeonMRC", X265_CPU_FAST_NEON_MRC },
         { "SVE", X265_CPU_SVE },
         { "SVE2", X265_CPU_SVE2 },
+        { "Neon_DotProd", X265_CPU_NEON_DOTPROD },
 #else // if X265_ARCH_ARM || X265_ARCH_ARM64
         { "SSE2", X265_CPU_SSE2 },
         { "SSE3", X265_CPU_SSE3 },
