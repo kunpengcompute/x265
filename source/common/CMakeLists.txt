@@ -104,6 +104,7 @@ if(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
     endif()
 
     set(C_SRCS asm-primitives.cpp pixel-prim.h pixel-prim.cpp filter-prim.h filter-prim.cpp dct-prim.h dct-prim.cpp loopfilter-prim.cpp loopfilter-prim.h intrapred-prim.cpp sao-prim.h sao-prim.cpp arm64-utils.cpp arm64-utils.h fun-decls.h mem-neon.h)
+    set(C_SRCS_NEON_DOTPROD filter-neon-dotprod.cpp)
     enable_language(ASM)
 
     # add ARM assembly/intrinsic files here
@@ -122,7 +123,7 @@ if(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
     endforeach()
 
     if(CPU_HAS_NEON_DOTPROD)
-        foreach(SRC ${C_SRCS})
+        foreach(SRC ${C_SRCS_NEON_DOTPROD})
             set(ASM_PRIMITIVES ${ASM_PRIMITIVES} aarch64/${SRC})
         endforeach()
     endif()

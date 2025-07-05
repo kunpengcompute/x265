@@ -709,6 +709,7 @@ extern "C" {
 #include "intrapred-prim.h"
 #include "sao-prim.h"
 #include "sve/sve-primitives.h"
+#include "filter-neon-dotprod.h"
 
 namespace X265_NS
 {
@@ -1985,6 +1986,12 @@ void setupIntrinsicPrimitives(EncoderPrimitives &p, int cpuMask)
         setupIntraPrimitives_neon(p);
         setupSaoPrimitives_neon(p);
     }
+#ifdef HAVE_NEON_DOTPROD
+    if (cpuMask & X265_CPU_NEON_DOTPROD)
+    {
+        setupFilterPrimitives_neon_dotprod(p);
+    }
+#endif
 #if defined(HAVE_SVE)
     if (cpuMask & X265_CPU_SVE)
     {
