@@ -1276,12 +1276,27 @@ void interp_hv_pp_i8mm(const pixel *src, intptr_t srcStride, pixel *dst,
                                                width, dst, dstStride, idxY);
 }
 
+#if !defined(USE_OPTIMAL_OPTIMIZE)
 #define LUMA_I8MM(W, H) \
         p.pu[LUMA_ ## W ## x ## H].luma_hpp = interp8_horiz_pp_i8mm<W, H>; \
         p.pu[LUMA_ ## W ## x ## H].luma_hps = interp8_horiz_ps_i8mm<W, H>; \
         p.pu[LUMA_ ## W ## x ## H].luma_vps = interp8_vert_ps_i8mm<W, H>;  \
         p.pu[LUMA_ ## W ## x ## H].luma_vpp = interp8_vert_pp_i8mm<W, H>;  \
         p.pu[LUMA_ ## W ## x ## H].luma_hvpp = interp_hv_pp_i8mm<W, H>;
+#else // if !defined(USE_OPTIMAL_OPTIMIZE)
+#define LUMA_I8MM(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hpp = interp8_horiz_pp_i8mm<W, H>; \
+        p.pu[LUMA_ ## W ## x ## H].luma_hps = interp8_horiz_ps_i8mm<W, H>;
+
+#define LUMA_I8MM_HPP(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hpp = interp8_horiz_pp_i8mm<W, H>;
+
+#define LUMA_I8MM_HPS(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hps = interp8_horiz_ps_i8mm<W, H>;
+
+#define LUMA_I8MM_HVPP(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hvpp = interp_hv_pp_i8mm<W, H>;
+#endif
 
 #define CHROMA_420_I8MM(W, H) \
         p.chroma[X265_CSP_I420].pu[CHROMA_420_ ## W ## x ## H].filter_hpp = \
@@ -1312,6 +1327,9 @@ void setupFilterPrimitives_neon_i8mm(EncoderPrimitives &p)
     LUMA_I8MM(16, 32);
     LUMA_I8MM(16, 64);
     LUMA_I8MM(24, 32);
+#if !defined(USE_OPTIMAL_OPTIMIZE)
+    // LUMA_I8MM(32, 8);
+#endif
     LUMA_I8MM(32, 8);
     LUMA_I8MM(32, 16);
     LUMA_I8MM(32, 24);
@@ -1323,6 +1341,7 @@ void setupFilterPrimitives_neon_i8mm(EncoderPrimitives &p)
     LUMA_I8MM(64, 48);
     LUMA_I8MM(64, 64);
 
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     CHROMA_420_I8MM(2, 4);
     CHROMA_420_I8MM(2, 8);
     CHROMA_420_I8MM(4, 2);
@@ -1398,6 +1417,43 @@ void setupFilterPrimitives_neon_i8mm(EncoderPrimitives &p)
     CHROMA_444_I8MM(64, 32);
     CHROMA_444_I8MM(64, 48);
     CHROMA_444_I8MM(64, 64);
+
+#else // if !defined(USE_OPTIMAL_OPTIMIZE)
+    LUMA_I8MM_HPP(32, 8);
+    LUMA_I8MM_HVPP(4, 4);
+    LUMA_I8MM_HVPP(4, 8);
+    LUMA_I8MM_HVPP(4, 16);
+    LUMA_I8MM_HVPP(12, 16);
+    LUMA_I8MM_HVPP(8, 4);
+    LUMA_I8MM_HVPP(8, 8);
+    LUMA_I8MM_HVPP(8, 16);
+    LUMA_I8MM_HVPP(8, 32);
+    LUMA_I8MM_HVPP(16, 4);
+    LUMA_I8MM_HVPP(16, 8);
+    LUMA_I8MM_HVPP(16, 12);
+    LUMA_I8MM_HVPP(16, 16);
+    LUMA_I8MM_HVPP(16, 32);
+    LUMA_I8MM_HVPP(16, 64);
+    LUMA_I8MM_HVPP(24, 32);
+    LUMA_I8MM_HVPP(32, 8);
+    LUMA_I8MM_HVPP(32, 16);
+
+    CHROMA_420_I8MM(2, 8);
+    CHROMA_420_I8MM(4, 2);
+    CHROMA_420_I8MM(4, 4);
+    CHROMA_420_I8MM(8, 2);
+    CHROMA_420_I8MM(16, 4);
+    CHROMA_420_I8MM(16, 8);
+
+    CHROMA_422_I8MM(2, 8);
+    CHROMA_422_I8MM(2, 16);
+    CHROMA_422_I8MM(16, 8);
+
+    CHROMA_444_I8MM(4, 4);
+    CHROMA_444_I8MM(16, 4);
+    CHROMA_444_I8MM(16, 8);
+    CHROMA_444_I8MM(16, 16);
+#endif
 }
 }
 

@@ -740,6 +740,7 @@ void setupNeonPrimitives(EncoderPrimitives &p)
     ALL_LUMA_PU(convert_p2s[NONALIGNED], filterPixelToShort, neon);
 
 #if !HIGH_BIT_DEPTH
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     ALL_LUMA_PU(luma_vpp, interp_8tap_vert_pp, neon);
     ALL_LUMA_PU(luma_vsp, interp_8tap_vert_sp, neon);
     ALL_LUMA_PU(luma_vps, interp_8tap_vert_ps, neon);
@@ -754,6 +755,45 @@ void setupNeonPrimitives(EncoderPrimitives &p)
     ALL_CHROMA_420_FILTERS(neon);
     ALL_CHROMA_422_FILTERS(neon);
     ALL_CHROMA_444_FILTERS(neon);
+#else  // !defined(USE_OPTIMAL_OPTIMIZE)
+    p.pu[LUMA_16x4].luma_vpp  = PFX(interp_8tap_vert_pp_16x4_neon);
+    p.pu[LUMA_16x8].luma_vpp  = PFX(interp_8tap_vert_pp_16x8_neon);
+    p.pu[LUMA_16x12].luma_vpp = PFX(interp_8tap_vert_pp_16x12_neon);
+    p.pu[LUMA_16x16].luma_vpp = PFX(interp_8tap_vert_pp_16x16_neon);
+    p.pu[LUMA_16x32].luma_vpp = PFX(interp_8tap_vert_pp_16x32_neon);
+    p.pu[LUMA_32x8].luma_vpp  = PFX(interp_8tap_vert_pp_32x8_neon);
+    p.pu[LUMA_32x16].luma_vpp = PFX(interp_8tap_vert_pp_32x16_neon);
+    p.pu[LUMA_32x24].luma_vpp = PFX(interp_8tap_vert_pp_32x24_neon);
+
+    p.pu[LUMA_8x4].luma_vsp   = PFX(interp_8tap_vert_sp_8x4_neon);
+    p.pu[LUMA_8x8].luma_vsp   = PFX(interp_8tap_vert_sp_8x8_neon);
+    p.pu[LUMA_8x16].luma_vsp  = PFX(interp_8tap_vert_sp_8x16_neon);
+    p.pu[LUMA_8x32].luma_vsp  = PFX(interp_8tap_vert_sp_8x32_neon);
+    p.pu[LUMA_12x16].luma_vsp = PFX(interp_8tap_vert_sp_12x16_neon);
+    p.pu[LUMA_16x4].luma_vsp  = PFX(interp_8tap_vert_sp_16x4_neon);
+    p.pu[LUMA_16x8].luma_vsp  = PFX(interp_8tap_vert_sp_16x8_neon);
+    p.pu[LUMA_16x12].luma_vsp = PFX(interp_8tap_vert_sp_16x12_neon);
+    p.pu[LUMA_16x16].luma_vsp = PFX(interp_8tap_vert_sp_16x16_neon);
+    p.pu[LUMA_32x8].luma_vsp  = PFX(interp_8tap_vert_sp_32x8_neon);
+    
+    p.pu[LUMA_16x4].luma_vps  = PFX(interp_8tap_vert_ps_16x4_neon);
+    p.pu[LUMA_16x8].luma_vps  = PFX(interp_8tap_vert_ps_16x8_neon);
+    p.pu[LUMA_16x12].luma_vps = PFX(interp_8tap_vert_ps_16x12_neon);
+    p.pu[LUMA_16x16].luma_vps = PFX(interp_8tap_vert_ps_16x16_neon);
+    p.pu[LUMA_16x32].luma_vps = PFX(interp_8tap_vert_ps_16x32_neon);
+    p.pu[LUMA_32x8].luma_vps  = PFX(interp_8tap_vert_ps_32x8_neon);
+    p.pu[LUMA_32x16].luma_vps = PFX(interp_8tap_vert_ps_32x16_neon);
+
+    p.pu[LUMA_8x4].luma_vss = PFX(interp_8tap_vert_ss_8x4_neon);
+    p.pu[LUMA_8x8].luma_vss = PFX(interp_8tap_vert_ss_8x8_neon);
+    p.pu[LUMA_8x16].luma_vss = PFX(interp_8tap_vert_ss_8x16_neon);
+    p.pu[LUMA_8x32].luma_vss = PFX(interp_8tap_vert_ss_8x32_neon);
+    p.pu[LUMA_16x4].luma_vss = PFX(interp_8tap_vert_ss_16x4_neon);
+    p.pu[LUMA_16x8].luma_vss = PFX(interp_8tap_vert_ss_16x8_neon);
+    p.pu[LUMA_16x12].luma_vss = PFX(interp_8tap_vert_ss_16x12_neon);
+    p.pu[LUMA_16x16].luma_vss = PFX(interp_8tap_vert_ss_16x16_neon);
+    p.pu[LUMA_32x8].luma_vss = PFX(interp_8tap_vert_ss_32x8_neon);
+#endif
 
     // Blockcopy_pp
     ALL_LUMA_PU(copy_pp, blockcopy_pp, neon);
