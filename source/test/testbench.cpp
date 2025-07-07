@@ -159,7 +159,7 @@ int main(int argc, char *argv[])
 
     struct test_arch_t
     {
-        char name[12];
+        char name[13];
         int flag;
     } test_arch[] =
     {
@@ -169,6 +169,7 @@ int main(int argc, char *argv[])
         { "FastNeonMRC", X265_CPU_FAST_NEON_MRC },
         { "SVE", X265_CPU_SVE },
         { "SVE2", X265_CPU_SVE2 },
+        { "Neon_DotProd", X265_CPU_NEON_DOTPROD },
 #else // if X265_ARCH_ARM || X265_ARCH_ARM64
         { "SSE2", X265_CPU_SSE2 },
         { "SSE3", X265_CPU_SSE3 },
@@ -193,10 +194,10 @@ int main(int argc, char *argv[])
         else
             continue;
 
-#if X265_ARCH_X86
+#if defined(X265_ARCH_X86) || defined(X265_ARCH_ARM64)
         EncoderPrimitives vecprim;
         memset(&vecprim, 0, sizeof(vecprim));
-        setupInstrinsicPrimitives(vecprim, test_arch[i].flag);
+        setupIntrinsicPrimitives(vecprim, test_arch[i].flag);
         setupAliasPrimitives(vecprim);
         for (size_t h = 0; h < sizeof(harness) / sizeof(TestHarness*); h++)
         {
@@ -234,8 +235,8 @@ int main(int argc, char *argv[])
 
     EncoderPrimitives optprim;
     memset(&optprim, 0, sizeof(optprim));
-#if X265_ARCH_X86
-    setupInstrinsicPrimitives(optprim, cpuid);
+#if defined(X265_ARCH_X86) || defined(X265_ARCH_ARM64)
+    setupIntrinsicPrimitives(optprim, cpuid);
 #endif
 
     setupAssemblyPrimitives(optprim, cpuid);

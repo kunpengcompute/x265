@@ -211,6 +211,23 @@ extern "C" {
     p.pu[LUMA_64x48].prim = fncdef PFX(filterPixelToShort ## _64x48_ ## sve); \
     p.pu[LUMA_64x16].prim = fncdef PFX(filterPixelToShort ## _64x16_ ## sve); \
     p.pu[LUMA_48x64].prim = fncdef PFX(filterPixelToShort ## _48x64_ ## sve)
+#define LUMA_PU_TYPED_MULTIPLE_16(prim, fncdef, fname, cpu)      \
+    p.pu[LUMA_16x16].prim = fncdef PFX(fname ## _16x16_ ## cpu); \
+    p.pu[LUMA_32x32].prim = fncdef PFX(fname ## _32x32_ ## cpu); \
+    p.pu[LUMA_64x64].prim = fncdef PFX(fname ## _64x64_ ## cpu); \
+    p.pu[LUMA_16x8].prim  = fncdef PFX(fname ## _16x8_ ## cpu);  \
+    p.pu[LUMA_16x32].prim = fncdef PFX(fname ## _16x32_ ## cpu); \
+    p.pu[LUMA_32x16].prim = fncdef PFX(fname ## _32x16_ ## cpu); \
+    p.pu[LUMA_64x32].prim = fncdef PFX(fname ## _64x32_ ## cpu); \
+    p.pu[LUMA_32x64].prim = fncdef PFX(fname ## _32x64_ ## cpu); \
+    p.pu[LUMA_16x12].prim = fncdef PFX(fname ## _16x12_ ## cpu); \
+    p.pu[LUMA_16x4].prim  = fncdef PFX(fname ## _16x4_ ## cpu);  \
+    p.pu[LUMA_32x24].prim = fncdef PFX(fname ## _32x24_ ## cpu); \
+    p.pu[LUMA_32x8].prim  = fncdef PFX(fname ## _32x8_ ## cpu);  \
+    p.pu[LUMA_64x48].prim = fncdef PFX(fname ## _64x48_ ## cpu); \
+    p.pu[LUMA_48x64].prim = fncdef PFX(fname ## _48x64_ ## cpu); \
+    p.pu[LUMA_64x16].prim = fncdef PFX(fname ## _64x16_ ## cpu); \
+    p.pu[LUMA_16x64].prim = fncdef PFX(fname ## _16x64_ ## cpu)
 #define ALL_LUMA_PU(prim, fname, cpu) ALL_LUMA_PU_TYPED(prim, , fname, cpu)
 #define LUMA_PU_MULTIPLE_ARCHS_1(prim, fname, cpu) LUMA_PU_TYPED_MULTIPLE_ARCHS_1(prim, , fname, cpu)
 #define LUMA_PU_MULTIPLE_ARCHS_2(prim, fname, cpu) LUMA_PU_TYPED_MULTIPLE_ARCHS_2(prim, , fname, cpu)
@@ -222,6 +239,7 @@ extern "C" {
 #define LUMA_PU_CAN_USE_SVE2(prim, fname) LUMA_PU_TYPED_CAN_USE_SVE2(prim, , fname)
 #define LUMA_PU_NEON_FILTER_PIXEL_TO_SHORT(prim) LUMA_PU_TYPED_NEON_FILTER_PIXEL_TO_SHORT(prim, )
 #define LUMA_PU_SVE_FILTER_PIXEL_TO_SHORT(prim) LUMA_PU_TYPED_SVE_FILTER_PIXEL_TO_SHORT(prim, )
+#define LUMA_PU_MULTIPLE_16(prim, fname, cpu) LUMA_PU_TYPED_MULTIPLE_16(prim, , fname, cpu)
 
 
 #define ALL_LUMA_PU_T(prim, fname) \
@@ -710,13 +728,6 @@ void interp_8tap_hv_pp_cpu(const pixel *src, intptr_t srcStride, pixel *dst, int
 
 void setupNeonPrimitives(EncoderPrimitives &p)
 {
-    setupPixelPrimitives_neon(p);
-    setupFilterPrimitives_neon(p);
-    setupDCTPrimitives_neon(p);
-    setupLoopFilterPrimitives_neon(p);
-    setupIntraPrimitives_neon(p);
-    setupSaoPrimitives_neon(p);
-
     ALL_CHROMA_420_PU(p2s[NONALIGNED], filterPixelToShort, neon);
     ALL_CHROMA_422_PU(p2s[ALIGNED], filterPixelToShort, neon);
     ALL_CHROMA_444_PU(p2s[ALIGNED], filterPixelToShort, neon);
@@ -1086,8 +1097,6 @@ void setupNeonPrimitives(EncoderPrimitives &p)
 #if defined(HAVE_SVE2) || defined(HAVE_SVE)
 void setupSvePrimitives(EncoderPrimitives &p)
 {
-    setupNeonPrimitives(p);
-    setupIntrinsicPrimitives_sve(p);
     return;
     // When these primitives will use SVE/SVE2 instructions set,
     // change the following definitions to point to the SVE/SVE2 implementation
@@ -1505,14 +1514,6 @@ void setupSvePrimitives(EncoderPrimitives &p)
 #if defined(HAVE_SVE2)
 void setupSve2Primitives(EncoderPrimitives &p)
 {
-    // When these primitives will use SVE/SVE2 instructions set,
-    // change the following definitions to point to the SVE/SVE2 implementation
-    setupPixelPrimitives_neon(p);
-    setupFilterPrimitives_neon(p);
-    setupDCTPrimitives_neon(p);
-    setupLoopFilterPrimitives_neon(p);
-    setupIntraPrimitives_neon(p);
-
     CHROMA_420_PU_FILTER_PIXEL_TO_SHORT_NEON(p2s[NONALIGNED]);
     CHROMA_420_PU_SVE_FILTER_PIXEL_TO_SHORT(p2s[NONALIGNED]);
     CHROMA_422_PU_NEON_FILTER_PIXEL_TO_SHORT(p2s[ALIGNED]);
@@ -1932,39 +1933,63 @@ void setupSve2Primitives(EncoderPrimitives &p)
 }
 #endif
 
+#ifdef HAVE_NEON_DOTPROD
+#if !HIGH_BIT_DEPTH
+void setupNeonDotProdPrimitives(EncoderPrimitives &p)
+{
+    LUMA_PU_MULTIPLE_16(sad, pixel_sad, neon_dotprod);
+    LUMA_PU_MULTIPLE_16(sad_x3, sad_x3, neon_dotprod);
+    LUMA_PU_MULTIPLE_16(sad_x4, sad_x4, neon_dotprod);
+}
+#else // !HIGH_BIT_DEPTH
+void setupNeonDotProdPrimitives(EncoderPrimitives &)
+{
+}
+#endif // !HIGH_BIT_DEPTH
+#endif // HAVE_NEON_DOTPROD
+
 void setupAssemblyPrimitives(EncoderPrimitives &p, int cpuMask)
 {
-
+    if (cpuMask & X265_CPU_NEON)
+    {
+        setupNeonPrimitives(p);
+    }
+#ifdef HAVE_NEON_DOTPROD
+    if (cpuMask & X265_CPU_NEON_DOTPROD)
+    {
+        setupNeonDotProdPrimitives(p);
+    }
+#endif
+#ifdef HAVE_SVE
+    if (cpuMask & X265_CPU_SVE)
+    {
+        setupSvePrimitives(p);
+    }
+#endif
 #ifdef HAVE_SVE2
     if (cpuMask & X265_CPU_SVE2)
     {
         setupSve2Primitives(p);
     }
-    else if (cpuMask & X265_CPU_SVE)
-    {
-        setupSvePrimitives(p);
-    }
-    else if (cpuMask & X265_CPU_NEON)
-    {
-        setupNeonPrimitives(p);
-    }
+#endif
+}
 
-#elif defined(HAVE_SVE)
-    if (cpuMask & X265_CPU_SVE)
-    {
-        setupSvePrimitives(p);
-    }
-    else if (cpuMask & X265_CPU_NEON)
-    {
-        setupNeonPrimitives(p);
-    }
-
-#else
+void setupIntrinsicPrimitives(EncoderPrimitives &p, int cpuMask)
+{
     if (cpuMask & X265_CPU_NEON)
     {
-        setupNeonPrimitives(p);
+        setupPixelPrimitives_neon(p);
+        setupFilterPrimitives_neon(p);
+        setupDCTPrimitives_neon(p);
+        setupLoopFilterPrimitives_neon(p);
+        setupIntraPrimitives_neon(p);
+        setupSaoPrimitives_neon(p);
+    }
+#if defined(HAVE_SVE)
+    if (cpuMask & X265_CPU_SVE)
+    {
+        setupIntrinsicPrimitives_sve(p);
     }
 #endif
-
 }
 } // namespace X265_NS
