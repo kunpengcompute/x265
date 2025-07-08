@@ -104,13 +104,14 @@ if(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
     endif()
 
     set(C_SRCS asm-primitives.cpp pixel-prim.h pixel-prim.cpp filter-prim.h filter-prim.cpp dct-prim.h dct-prim.cpp loopfilter-prim.cpp loopfilter-prim.h intrapred-prim.cpp sao-prim.h sao-prim.cpp arm64-utils.cpp arm64-utils.h fun-decls.h mem-neon.h)
+    set(C_SRCS_NEON_DOTPROD filter-neon-dotprod.cpp)
     enable_language(ASM)
 
     # add ARM assembly/intrinsic files here
     set(A_SRCS asm.S mc-a.S mc-a-common.S sad-a.S sad-a-common.S pixel-util.S pixel-util-common.S p2s.S p2s-common.S ipfilter.S ipfilter-common.S blockcopy8.S blockcopy8-common.S ssd-a.S ssd-a-common.S dct.S)
     set(A_SRCS_SVE asm-sve.S blockcopy8-sve.S p2s-sve.S pixel-util-sve.S ssd-a-sve.S)
     set(A_SRCS_SVE2 mc-a-sve2.S sad-a-sve2.S pixel-util-sve2.S ipfilter-sve2.S ssd-a-sve2.S)
-    set(A_SRCS_NEON_DOTPROD sad-neon-dotprod.S)
+    set(A_SRCS_NEON_DOTPROD sad-neon-dotprod.S ssd-neon-dotprod.S)
     set(VEC_PRIMITIVES)
 
     set(ARM_ASMS "${A_SRCS}" CACHE INTERNAL "ARM Assembly Sources")
@@ -122,7 +123,7 @@ if(ENABLE_ASSEMBLY AND (ARM64 OR CROSS_COMPILE_ARM64))
     endforeach()
 
     if(CPU_HAS_NEON_DOTPROD)
-        foreach(SRC ${C_SRCS})
+        foreach(SRC ${C_SRCS_NEON_DOTPROD})
             set(ASM_PRIMITIVES ${ASM_PRIMITIVES} aarch64/${SRC})
         endforeach()
     endif()
@@ -183,7 +184,7 @@ add_library(common OBJECT
     framedata.cpp framedata.h
     cudata.cpp cudata.h
     slice.cpp slice.h
-    lowres.cpp lowres.h mv.h 
+    lowres.cpp lowres.h mv.h
     piclist.cpp piclist.h
     predict.cpp  predict.h
     scalinglist.cpp scalinglist.h
