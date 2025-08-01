@@ -170,6 +170,7 @@ int main(int argc, char *argv[])
         { "SVE", X265_CPU_SVE },
         { "SVE2", X265_CPU_SVE2 },
         { "Neon_DotProd", X265_CPU_NEON_DOTPROD },
+        { "Neon_I8MM", X265_CPU_NEON_I8MM },
 #else // if X265_ARCH_ARM || X265_ARCH_ARM64
         { "SSE2", X265_CPU_SSE2 },
         { "SSE3", X265_CPU_SSE3 },
