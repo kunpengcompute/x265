@@ -390,7 +390,9 @@ template <int log2Size> void all_angs_pred_sve_256(pixel *dest, pixel *refPix, p
 namespace X265_NS {
 void setupIntraPrimitives_sve(EncoderPrimitives &p)
 {
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     p.cu[BLOCK_4x4].intra_pred[PLANAR_IDX] = planar_pred16_sve<2>;
+#endif
     p.cu[BLOCK_8x8].intra_pred[PLANAR_IDX] = planar_pred16_sve<3>;
  
 #if X265_DEPTH == 12
@@ -413,8 +415,11 @@ void setupIntraPrimitives_sve(EncoderPrimitives &p)
     p.cu[BLOCK_8x8].intra_pred[DC_IDX] = intra_pred_dc_sve<8>;
     p.cu[BLOCK_16x16].intra_pred[DC_IDX] = intra_pred_dc_sve<16>;
 #endif
+
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     p.cu[BLOCK_32x32].intra_pred[DC_IDX] = intra_pred_dc_sve<32>;
- 
+#endif
+
     if (svcntb() == g_sveLen32) {
         for (int i = 2; i < NUM_INTRA_MODE; i++) {
 #if defined(OPTIONAL_SVE_OPTIMIZE)
@@ -422,6 +427,8 @@ void setupIntraPrimitives_sve(EncoderPrimitives &p)
                 continue;
             }
 #endif
+
+#if !defined(USE_OPTIMAL_OPTIMIZE)
             if (i < 10) {
 #if !defined(OPTIONAL_SVE_OPTIMIZE)
                 p.cu[BLOCK_4x4].intra_pred[i] = intra_pred_ang_sve_256<4, 1, 1, 0, 1>;
@@ -465,10 +472,13 @@ void setupIntraPrimitives_sve(EncoderPrimitives &p)
                 p.cu[BLOCK_16x16].intra_pred[i] = intra_pred_ang_sve_256<16, 0, 1, 0, 1>;
                 p.cu[BLOCK_32x32].intra_pred[i] = intra_pred_ang_sve_256<32, 0, 1, 0, 1>;
             }
+#endif
         }
- 
+
         p.cu[BLOCK_4x4].intra_pred_allangs = all_angs_pred_sve_256<2>;
+#if !defined(USE_OPTIMAL_OPTIMIZE)
         p.cu[BLOCK_8x8].intra_pred_allangs = all_angs_pred_sve_256<3>;
+#endif
         p.cu[BLOCK_16x16].intra_pred_allangs = all_angs_pred_sve_256<4>;
         p.cu[BLOCK_32x32].intra_pred_allangs = all_angs_pred_sve_256<5>;
     }

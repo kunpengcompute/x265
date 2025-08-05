@@ -260,8 +260,14 @@ bool MBDstHarness::check_nquant_primitive(nquant_t ref, nquant_t opt)
         uint32_t optReturnValue = 0;
         uint32_t refReturnValue = 0;
 
-        int bits = rand() % 32;
-        int valueToAdd = rand() % (1 << bits);
+        int log2TrSize = rand() % 4 + 2;
+        const int qp = rand() % (QP_MAX_SPEC + QP_BD_OFFSET + 1);
+        const int per = qp / 6;
+        const int transformShift = MAX_TR_DYNAMIC_RANGE - X265_DEPTH - log2TrSize;
+
+        /* Right shift of non-RDOQ quantizer level = (coeff*Q + offset)>>q_bits */
+        int bits = QUANT_SHIFT + per + transformShift;
+        int valueToAdd = (1 << (bits - 1));
         int cmp_size = sizeof(short) * height * width;
         int numCoeff = height * width;
 
@@ -518,7 +524,7 @@ bool MBDstHarness::testCorrectness(const EncoderPrimitives& ref, const EncoderPr
     {
         if (!check_dequant_primitive(ref.dequant_normal, opt.dequant_normal))
         {
-            printf("dequant: Failed!\n");
+            printf("dequant_normal: Failed!\n");
             return false;
         }
     }
@@ -649,8 +655,10 @@ void MBDstHarness::measureSpeed(const EncoderPrimitives& ref, const EncoderPrimi
 
     if (opt.dequant_normal)
     {
+        int scale = 72 << X265_DEPTH;
+        int shift = X265_DEPTH - 4;
         printf("dequant_normal\t");
-        REPORT_SPEEDUP(opt.dequant_normal, ref.dequant_normal, short_test_buff[0], mshortbuf2, 32 * 32, 70, 1);
+        REPORT_SPEEDUP(opt.dequant_normal, ref.dequant_normal, short_test_buff[0], mshortbuf2, 32 * 32, scale, shift);
     }
 
     if (opt.dequant_scaling)

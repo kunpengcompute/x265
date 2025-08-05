@@ -932,6 +932,7 @@ static void setupChromaCU422Primitives_sve(EncoderPrimitives &p)
 
 void setupPixelPrimitives_sve(EncoderPrimitives &p)
 {
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     setupLumaPUPrimitives_sve(p);
     setupLumaCUPrimitives_sve(p);
     setupChromaPU420Primitives_sve(p);
@@ -945,7 +946,7 @@ void setupPixelPrimitives_sve(EncoderPrimitives &p)
         p.ssim_4x4x2_core = ssim_4x4x2_core_sve_256;
 #endif
     }
-
+#endif
     p.propagateCost = estimateCUPropagateCost_sve;
     p.fix8Pack = cuTreeFix8Pack_sve;
     p.planecopy_cp = planecopy_cp_sve;
