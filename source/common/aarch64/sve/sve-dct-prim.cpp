@@ -845,8 +845,10 @@ namespace X265_NS {
 void setupDCTPrimitives_sve(EncoderPrimitives &p)
 {
     if (svcntb() == g_sveLen32) {
+#if !defined(USE_OPTIMAL_OPTIMIZE)
         p.cu[BLOCK_4x4].dct = dct4_sve_256;
         p.dst4x4 = dst4_sve_256;
+#endif
 #if !defined(OPTIONAL_SVE_OPTIMIZE)
         p.cu[BLOCK_16x16].dct = dct16_sve_256;
         p.cu[BLOCK_32x32].dct = dct32_sve_256;
@@ -856,7 +858,9 @@ void setupDCTPrimitives_sve(EncoderPrimitives &p)
 #endif
     }
 
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     p.cu[BLOCK_4x4].count_nonzero = count_nonzero_sve<4>;
+#endif
     p.cu[BLOCK_8x8].count_nonzero = count_nonzero_sve<8>;
     p.cu[BLOCK_16x16].count_nonzero = count_nonzero_sve<16>;
     p.cu[BLOCK_32x32].count_nonzero = count_nonzero_sve<32>;
@@ -864,8 +868,10 @@ void setupDCTPrimitives_sve(EncoderPrimitives &p)
     p.cu[BLOCK_4x4].copy_cnt = copy_count_sve<4>;
     p.cu[BLOCK_8x8].copy_cnt = copy_count_sve<8>;
 #endif
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     p.cu[BLOCK_16x16].copy_cnt = copy_count_sve<16>;
     p.cu[BLOCK_32x32].copy_cnt = copy_count_sve<32>;
+#endif
 #if !defined(OPTIONAL_SVE_OPTIMIZE)
     p.cu[BLOCK_4x4].psyRdoQuant = psyRdoQuant_sve<2>;
     p.cu[BLOCK_8x8].psyRdoQuant = psyRdoQuant_sve<3>;
