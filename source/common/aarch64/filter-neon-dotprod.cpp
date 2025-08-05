@@ -998,6 +998,14 @@ void interp_hv_pp_dotprod(const pixel *src, intptr_t srcStride, pixel *dst,
         p.pu[LUMA_ ## W ## x ## H].luma_vps = interp8_vert_ps_dotprod<W, H>;  \
         p.pu[LUMA_ ## W ## x ## H].luma_hvpp = interp_hv_pp_dotprod<W, H>;
 
+#if defined(USE_OPTIMAL_OPTIMIZE)
+#define LUMA_DOTPROD_HPS(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hps = interp8_horiz_ps_dotprod<W, H>;
+
+#define LUMA_DOTPROD_HVPP(W, H) \
+        p.pu[LUMA_ ## W ## x ## H].luma_hvpp = interp_hv_pp_dotprod<W, H>;
+#endif
+
 #define CHROMA_420_DOTPROD(W, H) \
         p.chroma[X265_CSP_I420].pu[CHROMA_420_ ## W ## x ## H].filter_hpp = \
             interp4_horiz_pp_dotprod<W, H>; \
@@ -1016,8 +1024,15 @@ void interp_hv_pp_dotprod(const pixel *src, intptr_t srcStride, pixel *dst,
         p.chroma[X265_CSP_I444].pu[LUMA_ ## W ## x ## H].filter_hps = \
             interp4_horiz_ps_dotprod<W, H>;
 
+#if defined(USE_OPTIMAL_OPTIMIZE)
+#define CHROMA_444_DOTPROD_HPS(W, H) \
+        p.chroma[X265_CSP_I444].pu[LUMA_ ## W ## x ## H].filter_hps = \
+            interp4_horiz_ps_dotprod<W, H>;
+#endif
+
 void setupFilterPrimitives_neon_dotprod(EncoderPrimitives &p)
 {
+#if !defined(USE_OPTIMAL_OPTIMIZE)
     LUMA_DOTPROD(4, 4);
     LUMA_DOTPROD(4, 8);
     LUMA_DOTPROD(4, 16);
@@ -1119,6 +1134,22 @@ void setupFilterPrimitives_neon_dotprod(EncoderPrimitives &p)
     CHROMA_444_DOTPROD(64, 32);
     CHROMA_444_DOTPROD(64, 48);
     CHROMA_444_DOTPROD(64, 64);
+#else // if !defined(USE_OPTIMAL_OPTIMIZE)
+    LUMA_DOTPROD_HPS(32, 64);
+    LUMA_DOTPROD_HVPP(32, 24);
+    LUMA_DOTPROD_HVPP(32, 32);
+    LUMA_DOTPROD_HVPP(32, 64);
+    LUMA_DOTPROD_HVPP(48, 64);
+    LUMA_DOTPROD_HVPP(64, 16);
+    LUMA_DOTPROD_HVPP(64, 32);
+    LUMA_DOTPROD_HVPP(64, 48);
+    LUMA_DOTPROD_HVPP(64, 64);
+
+    CHROMA_444_DOTPROD_HPS(64, 16);
+    CHROMA_444_DOTPROD_HPS(64, 32);
+    CHROMA_444_DOTPROD_HPS(64, 48);
+    CHROMA_444_DOTPROD_HPS(64, 64);
+#endif
 }
 }
 
