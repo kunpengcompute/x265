@@ -233,16 +233,13 @@ static void processSaoCUB0_neon(pixel *rec, const int8_t *offset, int ctuWidth, 
 #define SAO_BO_BITS 5
     const int boShift = X265_DEPTH - SAO_BO_BITS;
     int x, y;
-    int8x8x4_t table = vld1_s8_x4(offset);
-
+    int8x16x2_t table = vld1q_s8_x2(offset);
     for (y = 0; y < ctuHeight; y++)
     {
-
         for (x = 0; (x + 8) <= ctuWidth; x += 8)
         {
             uint8x8_t in = vld1_u8(rec + x);
-            int8x8_t tbl_idx = vreinterpret_s8_u8(vshr_n_u8(in, boShift));
-            int8x8_t offsets = vtbl4_s8(table, tbl_idx);
+            int8x8_t offsets = vqtbl2_s8(table, vshr_n_u8(in, boShift));
             int16x8_t t = vmovl_s8(offsets);
             t = vreinterpretq_s16_u16(vaddw_u8(vreinterpretq_u16_s16(t), in));
             vst1_u8(rec + x, vqmovun_s16(t));
