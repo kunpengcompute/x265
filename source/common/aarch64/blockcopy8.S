@@ -959,7 +959,7 @@ function PFX(count_nonzero_32_neon)
     movi            v18.16b, #0
     movi            v19.16b, #0
     mov             w12, #16
-.loop_count_nonzero_32:
+.Loop_count_nonzero_32:
     sub             w12, w12, #1
     COUNT_NONZERO_8
     cbnz            w12, .Loop_count_nonzero_32

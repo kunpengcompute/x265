@@ -376,7 +376,7 @@ endfunc
 function PFX(pixel_add_ps_16x\h\()_neon)
     lsl             x5, x5, #1
     mov             w12, #\h / 8
-.loop_add_ps_16x\h\():
+.Loop_add_ps_16x\h\():
     sub             w12, w12, #1
 .rept 4
     ld1             {v0.16b}, [x2], x4
@@ -394,7 +394,7 @@ function PFX(pixel_add_ps_16x\h\()_neon)
     st1             {v4.16b}, [x0], x1
     st1             {v5.16b}, [x0], x1
 .endr
-    cbnz            w12, .loop_add_ps_16x\h
+    cbnz            w12, .Loop_add_ps_16x\h
     ret
 endfunc
 .endm
@@ -406,7 +406,7 @@ pixel_add_ps_16xN_neon 32
  function PFX(pixel_add_ps_32x\h\()_neon)
     lsl             x5, x5, #1
     mov             w12, #\h / 4
-.loop_add_ps_32x\h\():
+.Loop_add_ps_32x\h\():
     sub             w12, w12, #1
 .rept 4
     ld1             {v0.16b-v1.16b}, [x2], x4
@@ -423,7 +423,7 @@ pixel_add_ps_16xN_neon 32
     sqxtun2         v5.16b, v27.8h
     st1             {v4.16b-v5.16b}, [x0], x1
 .endr
-    cbnz            w12, .loop_add_ps_32x\h
+    cbnz            w12, .Loop_add_ps_32x\h
     ret
 endfunc
 .endm
@@ -434,7 +434,7 @@ pixel_add_ps_32xN_neon 64
 function PFX(pixel_add_ps_64x64_neon)
     lsl             x5, x5, #1
     mov             w12, #64
-.loop_add_ps_64x64:
+.Loop_add_ps_64x64:
     sub             w12, w12, #1
     ldp             q0, q1, [x2]
     ldp             q24, q25, [x3]
@@ -462,7 +462,7 @@ function PFX(pixel_add_ps_64x64_neon)
     sqxtun2         v3.16b, v31.8h
     stp             q2, q3, [x0, #32]
     st1             {v0.8h-v1.8h}, [x0], x1
-    cbnz            w12, .loop_add_ps_64x64
+    cbnz            w12, .Loop_add_ps_64x64
     ret
 endfunc
 
@@ -530,7 +530,7 @@ endfunc
 // void scale2D_64to32(pixel* dst, const pixel* src, intptr_t stride)
 function PFX(scale2D_64to32_neon)
     mov             w12, #32
-.loop_scale2D:
+.Loop_scale2D:
     ldp             q0, q1, [x1]
     ldp             q2, q3, [x1, #32]
     add             x1, x1, x2
@@ -547,7 +547,7 @@ function PFX(scale2D_64to32_neon)
     uqrshrn         v1.8b, v2.8h, #2
     uqrshrn2        v1.16b, v3.8h, #2
     st1             {v0.16b-v1.16b}, [x0], #32
-    cbnz            w12, .loop_scale2D
+    cbnz            w12, .Loop_scale2D
     ret
 endfunc
 
