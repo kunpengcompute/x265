@@ -362,19 +362,12 @@ endfunc
 
 function PFX(pixel_add_ps_8x8_neon)
     lsl             x5, x5, #1
-.rept 4
+.rept 8
     ld1             {v0.8b}, [x2], x4
-    ld1             {v1.8b}, [x2], x4
     ld1             {v2.8h}, [x3], x5
-    ld1             {v3.8h}, [x3], x5
-    uxtl            v0.8h, v0.8b
-    uxtl            v1.8h, v1.8b
-    add             v4.8h, v0.8h, v2.8h
-    add             v5.8h, v1.8h, v3.8h
+    uaddw            v4.8h, v2.8h, v0.8b
     sqxtun          v4.8b, v4.8h
-    sqxtun          v5.8b, v5.8h
     st1             {v4.8b}, [x0], x1
-    st1             {v5.8b}, [x0], x1
 .endr
     ret
 endfunc
@@ -390,14 +383,10 @@ function PFX(pixel_add_ps_16x\h\()_neon)
     ld1             {v1.16b}, [x2], x4
     ld1             {v16.8h-v17.8h}, [x3], x5
     ld1             {v18.8h-v19.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    add             v24.8h, v4.8h, v16.8h
-    add             v25.8h, v5.8h, v17.8h
-    add             v26.8h, v6.8h, v18.8h
-    add             v27.8h, v7.8h, v19.8h
+    uaddw           v24.8h, v16.8h, v0.8b
+    uaddw2          v25.8h, v17.8h, v0.16b
+    uaddw           v26.8h, v18.8h, v1.8b
+    uaddw2          v27.8h, v19.8h, v1.16b
     sqxtun          v4.8b, v24.8h
     sqxtun2         v4.16b, v25.8h
     sqxtun          v5.8b, v26.8h
@@ -421,15 +410,13 @@ pixel_add_ps_16xN_neon 32
     sub             w12, w12, #1
 .rept 4
     ld1             {v0.16b-v1.16b}, [x2], x4
-    ld1             {v16.8h-v19.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    add             v24.8h, v4.8h, v16.8h
-    add             v25.8h, v5.8h, v17.8h
-    add             v26.8h, v6.8h, v18.8h
-    add             v27.8h, v7.8h, v19.8h
+    ldp             q16, q17, [x3]
+    ldp             q18, q19, [x3, #32]
+    add             x3, x3, x5
+    uaddw           v24.8h, v16.8h, v0.8b
+    uaddw2          v25.8h, v17.8h, v0.16b
+    uaddw           v26.8h, v18.8h, v1.8b
+    uaddw2          v27.8h, v19.8h, v1.16b
     sqxtun          v4.8b, v24.8h
     sqxtun2         v4.16b, v25.8h
     sqxtun          v5.8b, v26.8h
@@ -446,40 +433,35 @@ pixel_add_ps_32xN_neon 64
 
 function PFX(pixel_add_ps_64x64_neon)
     lsl             x5, x5, #1
-    sub             x5, x5, #64
-    mov             w12, #32
+    mov             w12, #64
 .loop_add_ps_64x64:
     sub             w12, w12, #1
-.rept 2
-    ld1             {v0.16b-v3.16b}, [x2], x4
-    ld1             {v16.8h-v19.8h}, [x3], #64
-    ld1             {v20.8h-v23.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    uxtl            v24.8h, v2.8b
-    uxtl2           v25.8h, v2.16b
-    uxtl            v26.8h, v3.8b
-    uxtl2           v27.8h, v3.16b
-    add             v0.8h, v4.8h, v16.8h
-    add             v1.8h, v5.8h, v17.8h
-    add             v2.8h, v6.8h, v18.8h
-    add             v3.8h, v7.8h, v19.8h
-    add             v4.8h, v24.8h, v20.8h
-    add             v5.8h, v25.8h, v21.8h
-    add             v6.8h, v26.8h, v22.8h
-    add             v7.8h, v27.8h, v23.8h
-    sqxtun          v0.8b, v0.8h
-    sqxtun2         v0.16b, v1.8h
-    sqxtun          v1.8b, v2.8h
-    sqxtun2         v1.16b, v3.8h
-    sqxtun          v2.8b, v4.8h
-    sqxtun2         v2.16b, v5.8h
-    sqxtun          v3.8b, v6.8h
-    sqxtun2         v3.16b, v7.8h
-    st1             {v0.16b-v3.16b}, [x0], x1
-.endr
+    ldp             q0, q1, [x2]
+    ldp             q24, q25, [x3]
+    ldp             q26, q27, [x3, #32]
+    ldp             q2, q3, [x2, #32]
+    ldp             q28, q29, [x3, #64]
+    ldp             q30, q31, [x3, #96]
+    add             x2, x2, x4
+    add             x3, x3, x5  
+    uaddw           v24.8h, v24.8h, v0.8b
+    uaddw2          v25.8h, v25.8h, v0.16b
+    uaddw           v26.8h, v26.8h, v1.8b
+    uaddw2          v27.8h, v27.8h, v1.16b
+    uaddw           v28.8h, v28.8h, v2.8b
+    uaddw2          v29.8h, v29.8h, v2.16b
+    uaddw           v30.8h, v30.8h, v3.8b
+    uaddw2          v31.8h, v31.8h, v3.16b
+    sqxtun          v0.8b, v24.8h
+    sqxtun2         v0.16b, v25.8h
+    sqxtun          v1.8b, v26.8h
+    sqxtun2         v1.16b, v27.8h
+    sqxtun          v2.8b, v28.8h
+    sqxtun2         v2.16b, v29.8h
+    sqxtun          v3.8b, v30.8h
+    sqxtun2         v3.16b, v31.8h
+    stp             q2, q3, [x0, #32]
+    st1             {v0.8h-v1.8h}, [x0], x1
     cbnz            w12, .loop_add_ps_64x64
     ret
 endfunc
@@ -549,9 +531,13 @@ endfunc
 function PFX(scale2D_64to32_neon)
     mov             w12, #32
 .loop_scale2D:
-    ld1             {v0.16b-v3.16b}, [x1], x2
+    ldp             q0, q1, [x1]
+    ldp             q2, q3, [x1, #32]
+    add             x1, x1, x2
+    ldp             q4, q5, [x1]
+    ldp             q6, q7, [x1, #32]
+    add             x1, x1, x2   
     sub             w12, w12, #1
-    ld1             {v4.16b-v7.16b}, [x1], x2
     scale2D_1       v0, v4
     scale2D_1       v1, v5
     scale2D_1       v2, v6
@@ -1577,14 +1563,13 @@ function PFX(dequant_scaling_neon)
 
 .dequant_loop1:
     ld1             {v19.8h}, [x0], #16 // quantCoef
-    ld1             {v2.4s}, [x1], #16  // deQuantCoef
-    ld1             {v20.4s}, [x1], #16
+    ld1             {v20.4s, v21.4s}, [x1], #32
     sub             x3, x3, #1
     sxtl            v1.4s, v19.4h
     sxtl2           v19.4s, v19.8h
 
-    mul             v1.4s, v1.4s, v2.4s // quantCoef * deQuantCoef
-    mul             v19.4s, v19.4s, v20.4s
+    mul             v1.4s, v1.4s, v20.4s // quantCoef * deQuantCoef
+    mul             v19.4s, v19.4s, v21.4s
     add             v1.4s, v1.4s, v0.4s // quantCoef * deQuantCoef + add
     add             v19.4s, v19.4s, v0.4s
 
@@ -1602,14 +1587,13 @@ function PFX(dequant_scaling_neon)
 
 .dequant_loop2:
     ld1             {v19.8h}, [x0], #16 // quantCoef
-    ld1             {v2.4s}, [x1], #16  // deQuantCoef
-    ld1             {v20.4s}, [x1], #16
+    ld1             {v20.4s, v21.4s}, [x1], #32
     sub             x3, x3, #1
     sxtl            v1.4s, v19.4h
     sxtl2           v19.4s, v19.8h
 
-    mul             v1.4s, v1.4s, v2.4s // quantCoef * deQuantCoef
-    mul             v19.4s, v19.4s, v20.4s
+    mul             v1.4s, v1.4s, v20.4s // quantCoef * deQuantCoef
+    mul             v19.4s, v19.4s, v21.4s
     sqxtn           v16.4h, v1.4s       // x265_clip3
     sqxtn2          v16.8h, v19.4s
 
