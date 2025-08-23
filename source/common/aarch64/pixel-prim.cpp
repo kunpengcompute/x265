@@ -1712,6 +1712,70 @@ sse_t pixel_ssd_s_neon(const int16_t *a, intptr_t dstride)
     return sum + vaddvq_s32(vsum);
 }
 
+static void frame_init_lowres_core_neon(const pixel *src0, pixel *dst0, pixel *dsth, pixel *dstv, pixel *dstc,
+                                intptr_t src_stride, intptr_t dst_stride, int width, int height)
+{
+    for (int y = 0; y < height; y++) 
+    {
+        const uint8_t* src1 = src0 + src_stride;
+        const uint8_t* src2 = src1 + src_stride;  
+
+        int x = 0;
+        for (; x <= width - 8; x += 8)
+        {
+            uint8x16_t s0 = vld1q_u8(src0 + 2*x);
+            uint8x16_t s1 = vld1q_u8(src1 + 2*x);
+            uint8x16_t s2 = vld1q_u8(src2 + 2*x);    
+
+            uint8x8x2_t s0_deinter = vuzp_u8(vget_low_u8(s0), vget_high_u8(s0));
+            uint8x8x2_t s1_deinter = vuzp_u8(vget_low_u8(s1), vget_high_u8(s1));
+            uint8x8x2_t s2_deinter = vuzp_u8(vget_low_u8(s2), vget_high_u8(s2));
+
+            uint8x8_t next_even0 = vld1_dup_u8(src0 + 2*x + 16);
+            uint8x8_t next_even1 = vld1_dup_u8(src1 + 2*x + 16);
+            uint8x8_t next_even2 = vld1_dup_u8(src2 + 2*x + 16);
+
+            uint8x8_t even0_shifted = vext_u8(s0_deinter.val[0], next_even0, 1);
+            uint8x8_t even1_shifted = vext_u8(s1_deinter.val[0], next_even1, 1);
+            uint8x8_t even2_shifted = vext_u8(s2_deinter.val[0], next_even2, 1);
+
+            uint8x8_t ab = vrhadd_u8(s0_deinter.val[0], s1_deinter.val[0]);
+            uint8x8_t cd = vrhadd_u8(s0_deinter.val[1], s1_deinter.val[1]);
+            uint8x8_t dst0_vec = vrhadd_u8(ab, cd);
+
+            uint8x8_t gh = vrhadd_u8(s0_deinter.val[1], s1_deinter.val[1]);
+            uint8x8_t dsth_vec = vrhadd_u8(gh, vrhadd_u8(even0_shifted, even1_shifted));
+
+            uint8x8_t ij = vrhadd_u8(s1_deinter.val[0], s2_deinter.val[0]);
+            uint8x8_t kl = vrhadd_u8(s1_deinter.val[1], s2_deinter.val[1]);
+            uint8x8_t dstv_vec = vrhadd_u8(ij, kl);
+
+            uint8x8_t op = vrhadd_u8(s1_deinter.val[1], s2_deinter.val[1]);
+            uint8x8_t dstc_vec = vrhadd_u8(op, vrhadd_u8(even1_shifted, even2_shifted));
+
+            vst1_u8(dst0 + x, dst0_vec);
+            vst1_u8(dsth + x, dsth_vec);
+            vst1_u8(dstv + x, dstv_vec);
+            vst1_u8(dstc + x, dstc_vec);
+        }
+
+        for (; x < width; x++)
+        {
+            #define FILTER(a, b, c, d) ((((a + b + 1) >> 1) + ((c + d + 1) >> 1) + 1)) >> 1
+            dst0[x] = FILTER(src0[2*x], src1[2*x], src0[2*x+1], src1[2*x+1]);
+            dsth[x] = FILTER(src0[2*x+1], src1[2*x+1], src0[2*x+2], src1[2*x+2]);
+            dstv[x] = FILTER(src1[2*x], src2[2*x], src1[2*x+1], src2[2*x+1]);
+            dstc[x] = FILTER(src1[2*x+1], src2[2*x+1], src1[2*x+2], src2[2*x+2]);
+            #undef FILTER
+        }
+
+        src0 += src_stride * 2;
+        dst0 += dst_stride;
+        dsth += dst_stride;
+        dstv += dst_stride;
+        dstc += dst_stride;
+    }
+}
 
 };
 
@@ -2069,7 +2133,8 @@ void setupPixelPrimitives_neon(EncoderPrimitives &p)
     p.chroma[X265_CSP_I422].cu[BLOCK_32x32].sa8d = sa8d16<16, 32>;
     p.chroma[X265_CSP_I422].cu[BLOCK_64x64].sa8d = sa8d16<32, 64>;
 
-
+    p.frameInitLowres = frame_init_lowres_core_neon;
+    p.frameInitLowerRes = frame_init_lowres_core_neon;
 }
 
 
