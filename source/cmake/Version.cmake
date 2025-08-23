@@ -168,6 +168,8 @@ else()
     message(STATUS "GIT LIVE REPO VERSION RETRIEVED")
 endif()
 
+set(X265_LATEST_TAG "4.1")
+set(X265_TAG_DISTANCE "0")
 # formatting based on distance from tag
 if(X265_TAG_DISTANCE STREQUAL "0")
     set(X265_VERSION "${X265_LATEST_TAG}")

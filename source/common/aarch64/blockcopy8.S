@@ -878,39 +878,27 @@ endfunc
 
 // int  count_nonzero_c(const int16_t* quantCoeff)
 function PFX(count_nonzero_4_neon)
-    movi            v16.16b, #1
-    movi            v17.16b, #0
-    trn1            v16.16b, v16.16b, v17.16b
     ldp             q0, q1, [x0]
-    cmhi            v0.8h, v0.8h, v17.8h
-    cmhi            v1.8h, v1.8h, v17.8h
-    and             v0.16b, v0.16b, v16.16b
-    and             v1.16b, v1.16b, v16.16b
+    cmeq            v0.8h, v0.8h, #0
+    cmeq            v1.8h, v1.8h, #0
     add             v0.8h, v0.8h, v1.8h
-    uaddlv          s0, v0.8h
+    saddlv          s0, v0.8h
     fmov            w0, s0
+    add             w0, w0, 16
     ret
 endfunc
 
-.macro COUNT_NONZERO_8
+function PFX(count_nonzero_8_neon)
     ld1             {v0.16b-v3.16b}, [x0], #64
     ld1             {v4.16b-v7.16b}, [x0], #64
-    cmhi            v0.8h, v0.8h, v17.8h
-    cmhi            v1.8h, v1.8h, v17.8h
-    cmhi            v2.8h, v2.8h, v17.8h
-    cmhi            v3.8h, v3.8h, v17.8h
-    cmhi            v4.8h, v4.8h, v17.8h
-    cmhi            v5.8h, v5.8h, v17.8h
-    cmhi            v6.8h, v6.8h, v17.8h
-    cmhi            v7.8h, v7.8h, v17.8h
-    and             v0.16b, v0.16b, v16.16b
-    and             v1.16b, v1.16b, v16.16b
-    and             v2.16b, v2.16b, v16.16b
-    and             v3.16b, v3.16b, v16.16b
-    and             v4.16b, v4.16b, v16.16b
-    and             v5.16b, v5.16b, v16.16b
-    and             v6.16b, v6.16b, v16.16b
-    and             v7.16b, v7.16b, v16.16b
+    cmeq            v0.8h, v0.8h, #0
+    cmeq            v1.8h, v1.8h, #0
+    cmeq            v2.8h, v2.8h, #0
+    cmeq            v3.8h, v3.8h, #0
+    cmeq            v4.8h, v4.8h, #0
+    cmeq            v5.8h, v5.8h, #0
+    cmeq            v6.8h, v6.8h, #0
+    cmeq            v7.8h, v7.8h, #0
     add             v0.8h, v0.8h, v1.8h
     add             v2.8h, v2.8h, v3.8h
     add             v4.8h, v4.8h, v5.8h
@@ -918,46 +906,69 @@ endfunc
     add             v0.8h, v0.8h, v2.8h
     add             v4.8h, v4.8h, v6.8h
     add             v0.8h, v0.8h, v4.8h
-.endm
-
-function PFX(count_nonzero_8_neon)
-    movi            v16.16b, #1
-    movi            v17.16b, #0
-    trn1            v16.16b, v16.16b, v17.16b
-    COUNT_NONZERO_8
-    uaddlv          s0, v0.8h
+    saddlv          s0, v0.8h
     fmov            w0, s0
+    add             w0, w0, #64
     ret
 endfunc
 
+.macro COUNT_NONZERO_8
+    ldp             q0, q1, [x0]
+    ldp             q2, q3, [x0, #32]
+    ldp             q4, q5, [x0, #64]
+    ldp             q6, q7, [x0, #96]
+    add             x0, x0, #128
+    cmeq            v0.8h, v0.8h, #0
+    cmeq            v1.8h, v1.8h, #0
+    cmeq            v2.8h, v2.8h, #0
+    cmeq            v3.8h, v3.8h, #0
+    cmeq            v4.8h, v4.8h, #0
+    cmeq            v5.8h, v5.8h, #0
+    cmeq            v6.8h, v6.8h, #0
+    cmeq            v7.8h, v7.8h, #0
+    add             v16.8h, v16.8h, v0.8h
+    add             v17.8h, v17.8h, v1.8h
+    add             v18.8h, v18.8h, v2.8h
+    add             v19.8h, v19.8h, v3.8h
+    add             v16.8h, v16.8h, v4.8h
+    add             v17.8h, v17.8h, v5.8h
+    add             v18.8h, v18.8h, v6.8h
+    add             v19.8h, v19.8h, v7.8h
+.endm
+
 function PFX(count_nonzero_16_neon)
-    movi            v16.16b, #1
+    movi            v16.16b, #0
     movi            v17.16b, #0
-    trn1            v16.16b, v16.16b, v17.16b
     movi            v18.16b, #0
+    movi            v19.16b, #0
 .rept 4
     COUNT_NONZERO_8
-    add             v18.16b, v18.16b, v0.16b
 .endr
-    uaddlv          s0, v18.8h
+    add             v16.8h, v16.8h, v17.8h
+    add             v18.8h, v18.8h, v19.8h
+    add             v16.8h, v16.8h, v18.8h
+    saddlv          s0, v16.8h
     fmov            w0, s0
+    add             w0, w0, #256
     ret
 endfunc
 
 function PFX(count_nonzero_32_neon)
-    movi            v16.16b, #1
+    movi            v16.16b, #0
     movi            v17.16b, #0
-    trn1            v16.16b, v16.16b, v17.16b
     movi            v18.16b, #0
+    movi            v19.16b, #0
     mov             w12, #16
 .loop_count_nonzero_32:
     sub             w12, w12, #1
     COUNT_NONZERO_8
-    add             v18.16b, v18.16b, v0.16b
-    cbnz            w12, .loop_count_nonzero_32
-
-    uaddlv          s0, v18.8h
+    cbnz            w12, .Loop_count_nonzero_32
+    add             v16.8h, v16.8h, v17.8h
+    add             v18.8h, v18.8h, v19.8h
+    add             v16.8h, v16.8h, v18.8h
+    saddlv          s0, v16.8h
     fmov            w0, s0
+    add             w0, w0, #1024
     ret
 endfunc
 
