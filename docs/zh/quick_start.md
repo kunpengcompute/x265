@@ -1,15 +1,19 @@
+# x265快速入门
+
+本文提供使用x265+FFmpeg进行视频编码的示例。
+
 ## 通过FFmpeg调用x265进行视频编码操作
 
-1.  添加依赖库环境变量。
+1. 添加依赖库环境变量。
 
-    ```
+    ```shell
     export LD_LIBRARY_PATH=/home/ffmpeg/install/lib:/home/x265/x265_install/lib
     export PKG_CONFIG_PATH=/home/x265/x265_install/lib/pkgconfig/
     ```
 
-2.  开始执行编码程序。相关参数的解释说明如下表所示。
+2. 开始执行编码程序。相关参数的解释说明如下表所示。
 
-    ```
+    ```shell
     /home/ffmpeg/install/bin/ffmpeg -s 1920x1080 -framerate 60 -i input.yuv -preset medium -c:v libx265 -x265-params "bitrate=2000:vbv-maxrate=2000:vbv-bufsize=2000" -f mp4 output.mp4
     ```
 
@@ -25,6 +29,7 @@
     |-f mp4 output.mp4|指定输出格式为mp4，可指定其他类型。|
     
     回显编码了多少帧则表示编码成功，如：
-    ```
+
+    ```shell
     encoded 600 frames in 7.50s (80.01 fps), 1992.12 kb/s, Avg QP:38.30
     ```
