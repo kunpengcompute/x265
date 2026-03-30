@@ -1,11 +1,17 @@
+# x265安装指南
+
+本文提供HMPP的部署指南，请按照以下步骤进行环境部署。
+
 ## 环境配置
+
 硬件环境：
+
 | 项目 | 说明 |
 | ---- | ---- |
 | CPU | 鲲鹏920新型号 |
 
-
 软件环境：
+
 | 软件  | 版本    |
 | ------------ | ------------ |
 | OS | openEuler 22.03 LTS SP4 |
@@ -17,23 +23,23 @@
 
 编译安装x265前需要获取相应代码，编译安装过程中使用的源代码目录、安装目录和编译目录均可自定义，本文中给出的目录仅为示例。
 
-1.  下载dev-opt分支源码。
+1. 下载dev-opt分支源码。
 
-    ```
+    ```shell
     cd /home
     git clone -b dev-opt https://gitcode.com/boostkit/x265.git
     ```
 
-2.  创建编译目录、安装目录。
+2. 创建编译目录、安装目录。
 
-    ```
+    ```shell
     mkdir -p /home/x265/x265_build
     mkdir -p /home/x265/x265_install
     ```
 
-3.  配置编译参数。相关参数的解释说明如下表所示。
+3. 配置编译参数。相关参数的解释说明如下表所示。
 
-    ```
+    ```shell
     cd /home/x265/x265_build
     cmake -S /home/x265/source/ -DCMAKE_BUILD_TYPE=Release -DENABLE_PIC=ON -DENABLE_ASSEMBLY=ON -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_C_FLAGS=" $CMAKE_C_FLAGS -O3  -march=armv8.2-a+sve+f64mm " -DCMAKE_CXX_FLAGS=" $CMAKE_CXX_FLAGS -O3  -march=armv8.2-a+sve+f64mm " -DHIGH_BIT_DEPTH=off -DMAIN12=off -DENABLE_TESTS=on -DENABLE_SHARED=on -DENABLE_LIBNUMA=off -DCMAKE_INSTALL_PREFIX=/home/x265/x265_install -DOPTIONAL_SVE_OPTIMIZE=on -DUSE_OPTIMAL_OPTIMIZE=on
     ```
@@ -57,6 +63,7 @@
     |-DUSE_OPTIMAL_OPTIMIZE=on|开启选择最优向量化优化实现。表示针对部分算子选择使用在鲲鹏处理器上性能最佳的向量化优化实现。|
 
     根据用户需要，可添加安全配置选项：
+
     | 选项  | 说明    |
     | ------------ | ------------ |
     | -fPIC | 生成位置无关代码 |
@@ -66,43 +73,40 @@
     | -ftrapv | 运行时错误检查 |
     | -Wl,-z,relro,-z,now,-s | 开启内存安全选项，避免代码注入等攻击|
 
+4. 使用32个并行任务（线程）进行编译，可根据实际CPU核数选择。
 
-4.  使用32个并行任务（线程）进行编译，可根据实际CPU核数选择。
-
-    ```
+    ```shell
     make -j 32
     ```
 
-5.  将生成的二进制文件和库文件安装到指定的安装路径中。
+5. 将生成的二进制文件和库文件安装到指定的安装路径中。
 
-    ```
+    ```shell
     make install
     ```
-
-编译安装x265前需要获取相应代码，编译安装过程中使用的源代码目录、安装目录和编译目录均可自定义，本文中给出的目录仅为示例。
 
 ## 编译安装FFmpeg
 
 通过FFmpeg可以调用x265进行视频编码操作，因此需要安装FFmpeg。安装完成后通过查看FFmpeg版本检查是否安装成功。编译安装过程中使用的安装目录、源代码目录和编译目录均可自定义，本文中给出的目录仅为示例。
 
-1.  获取FFmpeg压缩包并解压。
+1. 获取FFmpeg压缩包并解压。
 
-    ```
+    ```shell
     cd /home
     wget https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.gz
     tar -zxvf ffmpeg-6.0.1.tar.gz
     ```
 
-2.  创建编译和安装目录。
+2. 创建编译和安装目录。
 
-    ```
+    ```shell
     mkdir -p /home/ffmpeg-6.0.1/build
     mkdir -p /home/ffmpeg-6.0.1/install
     ```
 
-3.  配置编译参数。相关参数的解释说明如下表所示。
+3. 配置编译参数。相关参数的解释说明如下表所示。
 
-    ```
+    ```shell
     export PKG_CONFIG_PATH=/home/x265/x265_install/lib/pkgconfig/
     export LD_LIBRARY_PATH=/home/ffmpeg-6.0.1/install/lib/:/home/x265/x265_install/lib/:${LD_LIBRARY_PATH}
     cd /home/ffmpeg-6.0.1/build
@@ -123,26 +127,23 @@
     |--extra-ldflags="-L/home/x265/x265_install/lib -lm -lstdc++"|添加额外的链接器参数，指定x265库的链接库路径，并链接标准数学库和C++标准库。|
     |--prefix=/home/ffmpeg/install|指定安装目录的前缀，编译完成后将安装到指定目录下。|
 
+4. 编译安装。
 
-4.  编译安装。
-
-    ```
+    ```shell
     make -j 32
     make install
     ```
 
-5.  进入FFmpeg安装目录。
+5. 进入FFmpeg安装目录。
 
-    ```
+    ```shell
     cd /home/ffmpeg/install/bin
     ```
 
-6.  查看FFmpeg版本。
+6. 查看FFmpeg版本。
 
-    ```
+    ```shell
     ./ffmpeg
     ```
 
     出现“ffmpeg version 6.0.1 Copyright (c) 2000-2023 the FFmpeg developers”则表示安装成功。
-
-通过FFmpeg可以调用x265进行视频编码操作，因此需要安装FFmpeg。安装完成后通过查看FFmpeg版本检查是否安装成功。编译安装过程中使用的安装目录、源代码目录和编译目录均可自定义，本文中给出的目录仅为示例。
