@@ -1,6 +1,6 @@
 # x265安装指南
 
-本文提供HMPP的部署指南，请按照以下步骤进行环境部署。
+本文提供HMPP的安装指南，请按照以下步骤进行编译安装。
 
 ## 环境配置
 
@@ -21,23 +21,23 @@
 
 ## 编译安装x265
 
-编译安装x265前需要获取相应代码，编译安装过程中使用的源代码目录、安装目录和编译目录均可自定义，本文中给出的目录仅为示例。
+- 编译安装x265前需要获取相应代码，编译安装过程中使用的源代码目录、安装目录和编译目录均可自定义，本文中给出的目录仅为示例。
 
-1. 下载dev-opt分支源码。
+- 下载dev-opt分支源码。
 
     ```shell
     cd /home
     git clone -b dev-opt https://gitcode.com/boostkit/x265.git
     ```
 
-2. 创建编译目录、安装目录。
+- 创建编译目录、安装目录。
 
     ```shell
     mkdir -p /home/x265/x265_build
     mkdir -p /home/x265/x265_install
     ```
 
-3. 配置编译参数。相关参数的解释说明如下表所示。
+- 配置编译参数。相关参数的解释说明如下表所示。
 
     ```shell
     cd /home/x265/x265_build
@@ -73,13 +73,13 @@
     | -ftrapv | 运行时错误检查 |
     | -Wl,-z,relro,-z,now,-s | 开启内存安全选项，避免代码注入等攻击|
 
-4. 使用32个并行任务（线程）进行编译，可根据实际CPU核数选择。
+- 使用32个并行任务（线程）进行编译，可根据实际CPU核数选择。
 
     ```shell
     make -j 32
     ```
 
-5. 将生成的二进制文件和库文件安装到指定的安装路径中。
+- 将生成的二进制文件和库文件安装到指定的安装路径中。
 
     ```shell
     make install
@@ -87,9 +87,9 @@
 
 ## 编译安装FFmpeg
 
-通过FFmpeg可以调用x265进行视频编码操作，因此需要安装FFmpeg。安装完成后通过查看FFmpeg版本检查是否安装成功。编译安装过程中使用的安装目录、源代码目录和编译目录均可自定义，本文中给出的目录仅为示例。
+- 通过FFmpeg可以调用x265进行视频编码操作，因此需要安装FFmpeg。安装完成后通过查看FFmpeg版本检查是否安装成功。编译安装过程中使用的安装目录、源代码目录和编译目录均可自定义，本文中给出的目录仅为示例。
 
-1. 获取FFmpeg压缩包并解压。
+- 获取FFmpeg压缩包并解压。
 
     ```shell
     cd /home
@@ -97,14 +97,14 @@
     tar -zxvf ffmpeg-6.0.1.tar.gz
     ```
 
-2. 创建编译和安装目录。
+- 创建编译和安装目录。
 
     ```shell
     mkdir -p /home/ffmpeg-6.0.1/build
     mkdir -p /home/ffmpeg-6.0.1/install
     ```
 
-3. 配置编译参数。相关参数的解释说明如下表所示。
+- 配置编译参数。相关参数的解释说明如下表所示。
 
     ```shell
     export PKG_CONFIG_PATH=/home/x265/x265_install/lib/pkgconfig/
@@ -127,20 +127,20 @@
     |--extra-ldflags="-L/home/x265/x265_install/lib -lm -lstdc++"|添加额外的链接器参数，指定x265库的链接库路径，并链接标准数学库和C++标准库。|
     |--prefix=/home/ffmpeg/install|指定安装目录的前缀，编译完成后将安装到指定目录下。|
 
-4. 编译安装。
+- 编译安装。
 
     ```shell
     make -j 32
     make install
     ```
 
-5. 进入FFmpeg安装目录。
+- 进入FFmpeg安装目录。
 
     ```shell
     cd /home/ffmpeg/install/bin
     ```
 
-6. 查看FFmpeg版本。
+- 查看FFmpeg版本。
 
     ```shell
     ./ffmpeg
