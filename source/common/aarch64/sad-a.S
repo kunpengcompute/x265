@@ -1,8 +1,9 @@
 /*****************************************************************************
- * Copyright (C) 2020-2021 MulticoreWare, Inc
+ * Copyright (C) 2020-2024 MulticoreWare, Inc
  *
  * Authors: Hongbin Liu <liuhongbin1@huawei.com>
  *          Sebastian Pop <spop@amazon.com>
+            Hari Limaye <hari.limaye@arm.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,7 +41,7 @@
 function PFX(pixel_sad_\w\()x\h\()_neon)
     SAD_START_\w uabdl
     SAD_\w \h
-.if \w > 4
+.if \w > 8
     add             v16.8h, v16.8h, v17.8h
 .endif
     uaddlv          s0, v16.8h
@@ -49,18 +50,18 @@ function PFX(pixel_sad_\w\()x\h\()_neon)
 endfunc
 .endm
 
-// Loop unrolled 4.
+// Loop unrolled to process 4 rows per iteration.
 .macro SAD_FUNC_LOOP w, h
 function PFX(pixel_sad_\w\()x\h\()_neon)
     SAD_START_\w
 
-    mov             w9, #\h/8
-.loop_\w\()x\h:
+    mov             w9, #\h/4
+.Loop_\w\()x\h:
     sub             w9, w9, #1
-.rept 4
+.rept 2
     SAD_\w
 .endr
-    cbnz            w9, .loop_\w\()x\h
+    cbnz            w9, .Loop_\w\()x\h
 
     SAD_END_\w
 endfunc
@@ -73,13 +74,13 @@ SAD_FUNC  8,  4
 SAD_FUNC  8,  8
 SAD_FUNC  8,  16
 SAD_FUNC  8,  32
-SAD_FUNC  16, 4
-SAD_FUNC  16, 8
-SAD_FUNC  16, 12
-SAD_FUNC  16, 16
-SAD_FUNC  16, 32
-SAD_FUNC  16, 64
 
+SAD_FUNC_LOOP  16, 4
+SAD_FUNC_LOOP  16, 8
+SAD_FUNC_LOOP  16, 12
+SAD_FUNC_LOOP  16, 16
+SAD_FUNC_LOOP  16, 32
+SAD_FUNC_LOOP  16, 64
 SAD_FUNC_LOOP  32, 8
 SAD_FUNC_LOOP  32, 16
 SAD_FUNC_LOOP  32, 24
@@ -107,11 +108,6 @@ function PFX(sad_x\x\()_\w\()x\h\()_neon)
     mov             x5, x4
 .endif
 
-.if \w == 12
-    movrel          x12, sad12_mask
-    ld1             {v31.16b}, [x12]
-.endif
-
     SAD_X_START_\w \h, \x, uabdl
     SAD_X_\w \h, \x
     SAD_X_END_\w \x
@@ -127,12 +123,23 @@ function PFX(sad_x\x\()_\w\()x\h\()_neon)
     mov             x6, x5
     mov             x5, x4
 .endif
+
+.if \w == 12
+    movrel          x12, sad12_mask
+    ld1             {v31.16b}, [x12]
+.endif
+
     SAD_X_START_\w \x
     mov             w12, #\h/4
-.loop_sad_x\x\()_\w\()x\h:
+.Loop_sad_x\x\()_\w\()x\h:
     sub             w12, w12, #1
  .rept 4
-  .if \w == 24
+  .if \w == 12
+    ld1             {v6.16b}, [x0], x9
+    and             v6.16b, v6.16b, v31.16b
+  .elseif \w == 16
+    ld1             {v6.16b}, [x0], x9
+  .elseif \w == 24
     ld1             {v6.16b}, [x0], #16
     ld1             {v7.8b}, [x0], x9
   .elseif \w == 32
@@ -149,7 +156,7 @@ function PFX(sad_x\x\()_\w\()x\h\()_neon)
     SAD_X_\w x4, v19, v23
   .endif
  .endr
-    cbnz            w12, .loop_sad_x\x\()_\w\()x\h
+    cbnz            w12, .Loop_sad_x\x\()_\w\()x\h
     SAD_X_END_\w \x
 endfunc
 .endm
@@ -162,13 +169,13 @@ SAD_X_FUNC  3, 8,  4
 SAD_X_FUNC  3, 8,  8
 SAD_X_FUNC  3, 8,  16
 SAD_X_FUNC  3, 8,  32
-SAD_X_FUNC  3, 12, 16
-SAD_X_FUNC  3, 16, 4
-SAD_X_FUNC  3, 16, 8
-SAD_X_FUNC  3, 16, 12
-SAD_X_FUNC  3, 16, 16
-SAD_X_FUNC  3, 16, 32
-SAD_X_FUNC  3, 16, 64
+SAD_X_LOOP  3, 12, 16
+SAD_X_LOOP  3, 16, 4
+SAD_X_LOOP  3, 16, 8
+SAD_X_LOOP  3, 16, 12
+SAD_X_LOOP  3, 16, 16
+SAD_X_LOOP  3, 16, 32
+SAD_X_LOOP  3, 16, 64
 SAD_X_LOOP  3, 24, 32
 SAD_X_LOOP  3, 32, 8
 SAD_X_LOOP  3, 32, 16
@@ -188,13 +195,13 @@ SAD_X_FUNC  4, 8,  4
 SAD_X_FUNC  4, 8,  8
 SAD_X_FUNC  4, 8,  16
 SAD_X_FUNC  4, 8,  32
-SAD_X_FUNC  4, 12, 16
-SAD_X_FUNC  4, 16, 4
-SAD_X_FUNC  4, 16, 8
-SAD_X_FUNC  4, 16, 12
-SAD_X_FUNC  4, 16, 16
-SAD_X_FUNC  4, 16, 32
-SAD_X_FUNC  4, 16, 64
+SAD_X_LOOP  4, 12, 16
+SAD_X_LOOP  4, 16, 4
+SAD_X_LOOP  4, 16, 8
+SAD_X_LOOP  4, 16, 12
+SAD_X_LOOP  4, 16, 16
+SAD_X_LOOP  4, 16, 32
+SAD_X_LOOP  4, 16, 64
 SAD_X_LOOP  4, 24, 32
 SAD_X_LOOP  4, 32, 8
 SAD_X_LOOP  4, 32, 16
