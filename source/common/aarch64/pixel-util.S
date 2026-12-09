@@ -362,19 +362,12 @@ endfunc
 
 function PFX(pixel_add_ps_8x8_neon)
     lsl             x5, x5, #1
-.rept 4
+.rept 8
     ld1             {v0.8b}, [x2], x4
-    ld1             {v1.8b}, [x2], x4
     ld1             {v2.8h}, [x3], x5
-    ld1             {v3.8h}, [x3], x5
-    uxtl            v0.8h, v0.8b
-    uxtl            v1.8h, v1.8b
-    add             v4.8h, v0.8h, v2.8h
-    add             v5.8h, v1.8h, v3.8h
+    uaddw            v4.8h, v2.8h, v0.8b
     sqxtun          v4.8b, v4.8h
-    sqxtun          v5.8b, v5.8h
     st1             {v4.8b}, [x0], x1
-    st1             {v5.8b}, [x0], x1
 .endr
     ret
 endfunc
@@ -383,21 +376,17 @@ endfunc
 function PFX(pixel_add_ps_16x\h\()_neon)
     lsl             x5, x5, #1
     mov             w12, #\h / 8
-.loop_add_ps_16x\h\():
+.Loop_add_ps_16x\h\():
     sub             w12, w12, #1
 .rept 4
     ld1             {v0.16b}, [x2], x4
     ld1             {v1.16b}, [x2], x4
     ld1             {v16.8h-v17.8h}, [x3], x5
     ld1             {v18.8h-v19.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    add             v24.8h, v4.8h, v16.8h
-    add             v25.8h, v5.8h, v17.8h
-    add             v26.8h, v6.8h, v18.8h
-    add             v27.8h, v7.8h, v19.8h
+    uaddw           v24.8h, v16.8h, v0.8b
+    uaddw2          v25.8h, v17.8h, v0.16b
+    uaddw           v26.8h, v18.8h, v1.8b
+    uaddw2          v27.8h, v19.8h, v1.16b
     sqxtun          v4.8b, v24.8h
     sqxtun2         v4.16b, v25.8h
     sqxtun          v5.8b, v26.8h
@@ -405,7 +394,7 @@ function PFX(pixel_add_ps_16x\h\()_neon)
     st1             {v4.16b}, [x0], x1
     st1             {v5.16b}, [x0], x1
 .endr
-    cbnz            w12, .loop_add_ps_16x\h
+    cbnz            w12, .Loop_add_ps_16x\h
     ret
 endfunc
 .endm
@@ -417,26 +406,24 @@ pixel_add_ps_16xN_neon 32
  function PFX(pixel_add_ps_32x\h\()_neon)
     lsl             x5, x5, #1
     mov             w12, #\h / 4
-.loop_add_ps_32x\h\():
+.Loop_add_ps_32x\h\():
     sub             w12, w12, #1
 .rept 4
     ld1             {v0.16b-v1.16b}, [x2], x4
-    ld1             {v16.8h-v19.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    add             v24.8h, v4.8h, v16.8h
-    add             v25.8h, v5.8h, v17.8h
-    add             v26.8h, v6.8h, v18.8h
-    add             v27.8h, v7.8h, v19.8h
+    ldp             q16, q17, [x3]
+    ldp             q18, q19, [x3, #32]
+    add             x3, x3, x5
+    uaddw           v24.8h, v16.8h, v0.8b
+    uaddw2          v25.8h, v17.8h, v0.16b
+    uaddw           v26.8h, v18.8h, v1.8b
+    uaddw2          v27.8h, v19.8h, v1.16b
     sqxtun          v4.8b, v24.8h
     sqxtun2         v4.16b, v25.8h
     sqxtun          v5.8b, v26.8h
     sqxtun2         v5.16b, v27.8h
     st1             {v4.16b-v5.16b}, [x0], x1
 .endr
-    cbnz            w12, .loop_add_ps_32x\h
+    cbnz            w12, .Loop_add_ps_32x\h
     ret
 endfunc
 .endm
@@ -446,41 +433,36 @@ pixel_add_ps_32xN_neon 64
 
 function PFX(pixel_add_ps_64x64_neon)
     lsl             x5, x5, #1
-    sub             x5, x5, #64
-    mov             w12, #32
-.loop_add_ps_64x64:
+    mov             w12, #64
+.Loop_add_ps_64x64:
     sub             w12, w12, #1
-.rept 2
-    ld1             {v0.16b-v3.16b}, [x2], x4
-    ld1             {v16.8h-v19.8h}, [x3], #64
-    ld1             {v20.8h-v23.8h}, [x3], x5
-    uxtl            v4.8h, v0.8b
-    uxtl2           v5.8h, v0.16b
-    uxtl            v6.8h, v1.8b
-    uxtl2           v7.8h, v1.16b
-    uxtl            v24.8h, v2.8b
-    uxtl2           v25.8h, v2.16b
-    uxtl            v26.8h, v3.8b
-    uxtl2           v27.8h, v3.16b
-    add             v0.8h, v4.8h, v16.8h
-    add             v1.8h, v5.8h, v17.8h
-    add             v2.8h, v6.8h, v18.8h
-    add             v3.8h, v7.8h, v19.8h
-    add             v4.8h, v24.8h, v20.8h
-    add             v5.8h, v25.8h, v21.8h
-    add             v6.8h, v26.8h, v22.8h
-    add             v7.8h, v27.8h, v23.8h
-    sqxtun          v0.8b, v0.8h
-    sqxtun2         v0.16b, v1.8h
-    sqxtun          v1.8b, v2.8h
-    sqxtun2         v1.16b, v3.8h
-    sqxtun          v2.8b, v4.8h
-    sqxtun2         v2.16b, v5.8h
-    sqxtun          v3.8b, v6.8h
-    sqxtun2         v3.16b, v7.8h
-    st1             {v0.16b-v3.16b}, [x0], x1
-.endr
-    cbnz            w12, .loop_add_ps_64x64
+    ldp             q0, q1, [x2]
+    ldp             q24, q25, [x3]
+    ldp             q26, q27, [x3, #32]
+    ldp             q2, q3, [x2, #32]
+    ldp             q28, q29, [x3, #64]
+    ldp             q30, q31, [x3, #96]
+    add             x2, x2, x4
+    add             x3, x3, x5  
+    uaddw           v24.8h, v24.8h, v0.8b
+    uaddw2          v25.8h, v25.8h, v0.16b
+    uaddw           v26.8h, v26.8h, v1.8b
+    uaddw2          v27.8h, v27.8h, v1.16b
+    uaddw           v28.8h, v28.8h, v2.8b
+    uaddw2          v29.8h, v29.8h, v2.16b
+    uaddw           v30.8h, v30.8h, v3.8b
+    uaddw2          v31.8h, v31.8h, v3.16b
+    sqxtun          v0.8b, v24.8h
+    sqxtun2         v0.16b, v25.8h
+    sqxtun          v1.8b, v26.8h
+    sqxtun2         v1.16b, v27.8h
+    sqxtun          v2.8b, v28.8h
+    sqxtun2         v2.16b, v29.8h
+    sqxtun          v3.8b, v30.8h
+    sqxtun2         v3.16b, v31.8h
+    stp             q2, q3, [x0, #32]
+    st1             {v0.8h-v1.8h}, [x0], x1
+    cbnz            w12, .Loop_add_ps_64x64
     ret
 endfunc
 
@@ -548,10 +530,14 @@ endfunc
 // void scale2D_64to32(pixel* dst, const pixel* src, intptr_t stride)
 function PFX(scale2D_64to32_neon)
     mov             w12, #32
-.loop_scale2D:
-    ld1             {v0.16b-v3.16b}, [x1], x2
+.Loop_scale2D:
+    ldp             q0, q1, [x1]
+    ldp             q2, q3, [x1, #32]
+    add             x1, x1, x2
+    ldp             q4, q5, [x1]
+    ldp             q6, q7, [x1, #32]
+    add             x1, x1, x2   
     sub             w12, w12, #1
-    ld1             {v4.16b-v7.16b}, [x1], x2
     scale2D_1       v0, v4
     scale2D_1       v1, v5
     scale2D_1       v2, v6
@@ -561,7 +547,7 @@ function PFX(scale2D_64to32_neon)
     uqrshrn         v1.8b, v2.8h, #2
     uqrshrn2        v1.16b, v3.8h, #2
     st1             {v0.16b-v1.16b}, [x0], #32
-    cbnz            w12, .loop_scale2D
+    cbnz            w12, .Loop_scale2D
     ret
 endfunc
 
@@ -1577,14 +1563,13 @@ function PFX(dequant_scaling_neon)
 
 .dequant_loop1:
     ld1             {v19.8h}, [x0], #16 // quantCoef
-    ld1             {v2.4s}, [x1], #16  // deQuantCoef
-    ld1             {v20.4s}, [x1], #16
+    ld1             {v20.4s, v21.4s}, [x1], #32
     sub             x3, x3, #1
     sxtl            v1.4s, v19.4h
     sxtl2           v19.4s, v19.8h
 
-    mul             v1.4s, v1.4s, v2.4s // quantCoef * deQuantCoef
-    mul             v19.4s, v19.4s, v20.4s
+    mul             v1.4s, v1.4s, v20.4s // quantCoef * deQuantCoef
+    mul             v19.4s, v19.4s, v21.4s
     add             v1.4s, v1.4s, v0.4s // quantCoef * deQuantCoef + add
     add             v19.4s, v19.4s, v0.4s
 
@@ -1602,14 +1587,13 @@ function PFX(dequant_scaling_neon)
 
 .dequant_loop2:
     ld1             {v19.8h}, [x0], #16 // quantCoef
-    ld1             {v2.4s}, [x1], #16  // deQuantCoef
-    ld1             {v20.4s}, [x1], #16
+    ld1             {v20.4s, v21.4s}, [x1], #32
     sub             x3, x3, #1
     sxtl            v1.4s, v19.4h
     sxtl2           v19.4s, v19.8h
 
-    mul             v1.4s, v1.4s, v2.4s // quantCoef * deQuantCoef
-    mul             v19.4s, v19.4s, v20.4s
+    mul             v1.4s, v1.4s, v20.4s // quantCoef * deQuantCoef
+    mul             v19.4s, v19.4s, v21.4s
     sqxtn           v16.4h, v1.4s       // x265_clip3
     sqxtn2          v16.8h, v19.4s
 
@@ -1795,55 +1779,56 @@ endfunc
 function PFX(quant_neon)
     mov             w9, #1
     lsl             w9, w9, w4
-    dup             v0.2s, w9
+    dup             v0.4s, w9
     neg             w9, w4
     dup             v1.4s, w9
     add             w9, w9, #8
     dup             v2.4s, w9
     dup             v3.4s, w5
+    movi            v31.2d, #0
 
-    lsr             w6, w6, #2
-    eor             v4.16b, v4.16b, v4.16b
-    eor             w10, w10, w10
-    eor             v17.16b, v17.16b, v17.16b
+    lsr             w7, w6, #3
+    movi            v4.2d, #0
 
-.loop_quant:
+.Loop_quant:
 
-    ld1             {v18.4h}, [x0], #8
-    ld1             {v7.4s}, [x1], #16
-    sxtl            v6.4s, v18.4h
+    ld1             {v18.8h}, [x0], #16
+    ld1             {v20.4s, v21.4s}, [x1], #32
 
-    cmlt            v5.4s, v6.4s, #0
+    sabdl           v6.4s, v18.4h, v31.4h
+    sabdl2          v26.4s, v18.8h, v31.8h
 
-    abs             v6.4s, v6.4s
-
-
-    mul             v6.4s, v6.4s, v7.4s
+    mul             v6.4s, v6.4s, v20.4s
+    mul             v26.4s, v26.4s, v21.4s
 
     add             v7.4s, v6.4s, v3.4s
+    add             v27.4s, v26.4s, v3.4s
     sshl            v7.4s, v7.4s, v1.4s
+    sshl            v27.4s, v27.4s, v1.4s
 
-    mls             v6.4s, v7.4s, v0.s[0]
+    mls             v6.4s, v7.4s, v0.4s
+    mls             v26.4s, v27.4s, v0.4s
     sshl            v16.4s, v6.4s, v2.4s
-    st1             {v16.4s}, [x2], #16
+    sshl            v17.4s, v26.4s, v2.4s
+    st1             {v16.4s, v17.4s}, [x2], #32
 
     // numsig
-    cmeq            v16.4s, v7.4s, v17.4s
-    add             v4.4s, v4.4s, v16.4s
-    add             w10, w10, #4
+    uzp1            v7.8h, v7.8h, v27.8h
+    cmeq            v16.8h, v7.8h, #0
+    add             v4.8h, v4.8h, v16.8h
 
     // level *= sign
+    cmlt            v5.8h, v18.8h, #0
     eor             v16.16b, v7.16b, v5.16b
-    sub             v16.4s, v16.4s, v5.4s
-    sqxtn           v5.4h, v16.4s
-    st1             {v5.4h}, [x3], #8
+    sub             v5.8h, v16.8h, v5.8h
+    st1             {v5.8h}, [x3], #16
 
-    subs            w6, w6, #1
-    b.ne             .loop_quant
+    subs            w7, w7, #1
+    b.ne            .Loop_quant
 
-    addv            s4, v4.4s
-    mov             w9, v4.s[0]
-    add             w0, w10, w9
+    saddlv          s4, v4.8h
+    fmov            w9, s4
+    add             w0, w6, w9
     ret
 endfunc
 
@@ -1853,41 +1838,43 @@ function PFX(nquant_neon)
     dup             v0.4s, w12             // q0= -qbits
     dup             v1.4s, w4              // add
 
-    lsr             w5, w5, #2
+    lsr             w6, w5, #3
     movi            v4.4s, #0              // v4= accumulate numsig
-    mov             x4, #0
-    movi            v22.4s, #0
+    movi            v5.2d, #0              // v5= zero-vector for SABDL(2)
 
-.loop_nquant:
-    ld1             {v16.4h}, [x0], #8
-    sub             w5, w5, #1
-    sxtl            v19.4s, v16.4h         // v19 = coef[blockpos]
+.Loop_nquant:
+    ld1             {v16.8h}, [x0], #16
+    sub             w6, w6, #1
 
-    cmlt            v18.4s, v19.4s, #0     // v18 = sign
+    sabdl           v17.4s, v16.4h, v5.4h  // v17 = level=abs(coef[blockpos])
+    sabdl2          v18.4s, v16.8h, v5.8h  // v18 = level=abs(coef[blockpos])
 
-    abs             v19.4s, v19.4s         // v19 = level=abs(coef[blockpos])
-    ld1             {v20.4s}, [x1], #16    // v20 = quantCoeff[blockpos]
-    mul             v19.4s, v19.4s, v20.4s // v19 = tmplevel = abs(level) * quantCoeff[blockpos];
+    ld1             {v19.4s, v20.4s}, [x1], #32   // v19, v20 = quantCoeff[blockpos]
+    mul             v17.4s, v17.4s, v19.4s // v17 = tmplevel = abs(level) * quantCoeff[blockpos];
+    mul             v18.4s, v18.4s, v20.4s // v18 = tmplevel = abs(level) * quantCoeff[blockpos];
 
-    add             v20.4s, v19.4s, v1.4s  // v20 = tmplevel+add
-    sshl            v20.4s, v20.4s, v0.4s  // v20 = level =(tmplevel+add) >> qbits
+    add             v19.4s, v17.4s, v1.4s  // v20 = tmplevel+add
+    add             v20.4s, v18.4s, v1.4s  // v21 = tmplevel+add
+    sshl            v19.4s, v19.4s, v0.4s  // v20 = level =(tmplevel+add) >> qbits
+    sshl            v20.4s, v20.4s, v0.4s  // v21 = level =(tmplevel+add) >> qbits
 
     // numsig
-    cmeq            v21.4s, v20.4s, v22.4s
-    add             v4.4s, v4.4s, v21.4s
-    add             x4, x4, #4
+    uzp1            v19.8h, v19.8h, v20.8h
+    cmeq            v20.8h, v19.8h, #0
+    add             v4.8h, v4.8h, v20.8h
 
-    eor             v21.16b, v20.16b, v18.16b
-    sub             v21.4s, v21.4s, v18.4s
-    sqxtn           v16.4h, v21.4s
-    abs             v17.4h, v16.4h
-    st1             {v17.4h}, [x2], #8
+    // level *= sign
+    cmlt            v16.8h, v16.8h, #0
+    eor             v19.16b, v19.16b, v16.16b
+    sub             v19.8h, v19.8h, v16.8h
+    abs             v19.8h, v19.8h
+    st1             {v19.8h}, [x2], #16
 
-    cbnz            w5, .loop_nquant
+    cbnz            w6, .Loop_nquant
 
-    uaddlv          d4, v4.4s
-    fmov            x12, d4
-    add             x0, x4, x12
+    saddlv          s4, v4.8h
+    fmov            w9, s4
+    add             w0, w5, w9
     ret
 endfunc
 

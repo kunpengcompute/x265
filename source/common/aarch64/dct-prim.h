@@ -10,6 +10,15 @@
 namespace X265_NS
 {
 // x265 private namespace
+
+const int32_t t8_even[4][4] =
+{
+    { 64,  64, 64,  64 },
+    { 83,  36, 83,  36 },
+    { 64, -64, 64, -64 },
+    { 36, -83, 36, -83 },
+};
+
 void setupDCTPrimitives_neon(EncoderPrimitives &p);
 };
 
