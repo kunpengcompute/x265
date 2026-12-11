@@ -7,19 +7,19 @@
 1. 添加依赖库环境变量。
 
     ```shell
-    export LD_LIBRARY_PATH=/home/ffmpeg/install/lib:/home/x265/x265_install/lib
+    export LD_LIBRARY_PATH=/home/ffmpeg-6.0.1/install/lib:/home/x265/x265_install/lib
     export PKG_CONFIG_PATH=/home/x265/x265_install/lib/pkgconfig/
     ```
 
 2. 开始执行编码程序。相关参数的解释说明如下表所示。
 
     ```shell
-    /home/ffmpeg/install/bin/ffmpeg -s 1920x1080 -framerate 60 -i input.yuv -preset medium -c:v libx265 -x265-params "bitrate=2000:vbv-maxrate=2000:vbv-bufsize=2000" -f mp4 output.mp4
+    /home/ffmpeg-6.0.1/install/bin/ffmpeg -s 1920x1080 -framerate 60 -i input.yuv -preset medium -c:v libx265 -x265-params "bitrate=2000:vbv-maxrate=2000:vbv-bufsize=2000" -f mp4 output.mp4
     ```
 
     |参数|说明|
     |--|--|
-    |/home/ffmpeg/install/bin/ffmpeg|指定FFmpeg可执行文件的路径，可自定义。|
+    |/home/ffmpeg-6.0.1/install/bin/ffmpeg|指定FFmpeg可执行文件的路径，可自定义。|
     |-s 1920x1080|设置输出视频的分辨率为1920x1080。|
     |-framerate 60|设置输出视频的帧率为60帧每秒。|
     |-i input.yuv|指定输入文件的路径和文件名。|

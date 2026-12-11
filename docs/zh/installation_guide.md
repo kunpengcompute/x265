@@ -122,7 +122,7 @@
     |--|--|
     |export PKG_CONFIG_PATH|设置环境变量，指定x265的安装位置，以便后续的编译过程可以找到x265的库文件。|
     |export LD_LIBRARY_PATH|设置环境变量，将FFmpeg和x265的库文件目录添加到动态链接库搜索路径中，以便后续的链接过程可以找到这些库文件。|
-    |/home/ffmpeg/src/configure|指定FFmpeg源代码目录，并运行其中的configure脚本，用于配置编译选项。|
+    |/home/ffmpeg-6.0.1/src/configure|指定FFmpeg源代码目录，并运行其中的configure脚本，用于配置编译选项。|
     |--enable-libx265|开启对libx265的支持，这将使FFmpeg能够编码和解码使用H.265/HEVC格式的视频。|
     |--enable-gpl|开启GPL（General Public License）许可的功能，允许FFmpeg使用一些受GPL许可管辖的库。|
     |--enable-pthreads|开启线程支持，以便在多核处理器上更好地利用并行性能。|
@@ -130,7 +130,7 @@
     |--enable-static|开启静态链接，这将在编译时将依赖的库静态链接到生成的可执行文件中（若开启动态链接则设置为   **--enable-shared**）。|
     |--extra-cflags="-I/home/x265/x265_install/include"|添加额外的C编译参数，指定x265库的头文件路径。|
     |--extra-ldflags="-L/home/x265/x265_install/lib -lm -lstdc++"|添加额外的链接器参数，指定x265库的链接库路径，并链接标准数学库和C++标准库。|
-    |--prefix=/home/ffmpeg/install|指定安装目录的前缀，编译完成后将安装到指定目录下。|
+    |--prefix=/home/ffmpeg-6.0.1/install|指定安装目录的前缀，编译完成后将安装到指定目录下。|
 
 4. 编译安装。
 
@@ -142,7 +142,7 @@
 5. 进入FFmpeg安装目录。
 
     ```shell
-    cd /home/ffmpeg/install/bin
+    cd /home/ffmpeg-6.0.1/install/bin
     ```
 
 6. 查看FFmpeg版本。
